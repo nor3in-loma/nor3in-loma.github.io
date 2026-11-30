@@ -2884,6 +2884,7 @@ function getP(){try{var n=parseInt(localStorage.getItem("wirdNext_"+who()),10);r
 function setP(n){try{localStorage.setItem("wirdNext_"+who(),String(n))}catch(e){}}
 function getL(){try{var n=parseInt(localStorage.getItem("wirdLast_"+who()),10);return n>=1&&n<=604?n:1}catch(e){return 1}}
 function norm(t){return t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,"").replace(/[أإآٱ]/g,"ا")}
+try{if(!localStorage.getItem("wirdReset1")){["O","X"].forEach(function(k){localStorage.removeItem("wirdNext_"+k);localStorage.removeItem("wirdLast_"+k)});localStorage.setItem("wirdReset1","1")}}catch(e){}
 var cur=1;
 function render(){
   var box=$("wdText");box.textContent="";
