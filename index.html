@@ -2918,7 +2918,8 @@ function init(){
   return true}
 var n=0,iv=setInterval(function(){
   if($("wirdBtn")&&!$("wirdBtn").__w)init();
-  if($("ktSec")&&$("wirdBtn")&&$("wirdBtn").__w){clearInterval(iv);setTimeout(function(){open(true)},1500)}
+  var g=$("dkGo");
+  if($("wirdBtn")&&$("wirdBtn").__w&&g){clearInterval(iv);g.addEventListener("click",function(){setTimeout(function(){open(true)},350)})}
   else if(++n>400)clearInterval(iv)
 },400);
 })();
