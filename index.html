@@ -460,12 +460,12 @@ Error generating stack: `+i.message+`
 </dialog>
 <style>#wirdModal .q-read{font-size:1.3rem;line-height:2.2}#wirdModal .q-head h3{margin:10px 0}</style>
 <dialog class="modal" id="wirdModal" aria-label="ورد القرآن">
-  <div class="letter" style="text-align:center;padding:18px 14px;max-height:92vh;overflow-y:auto">
+  <div class="letter" style="text-align:center;padding:18px 14px 0;max-height:92vh;max-height:calc(100dvh - 150px);overflow-y:auto;-webkit-overflow-scrolling:touch">
     <h3 style="margin:0 0 6px">ورد القرآن 📖</h3>
     <div id="wdSub" style="opacity:.8;font-size:14px;margin-bottom:8px"></div>
     <div style="height:8px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden;margin:0 6px 12px"><div id="wdBar" style="height:100%;width:0;background:linear-gradient(90deg,#a855f7,#f472b6)"></div></div>
     <div id="wdText" style="text-align:right"></div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;position:sticky;bottom:-18px;padding:10px 0 6px;background:var(--bg1)">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;position:sticky;bottom:0;padding:10px 0 calc(14px + env(safe-area-inset-bottom));background:var(--bg1)">
       <button class="btn pri" id="wdDone" type="button" style="margin:0">✅ تم</button>
     </div>
   </div>
