@@ -1,0 +1,68 @@
+/* ===== Mushaf look for the Quran: Madinah Naskh font + white page (2026-12-04) ===== */
+@font-face{
+  font-family:"MushafNaskh";
+  src:url("UthmanTN1.woff2") format("woff2");
+  font-weight:400;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:"MushafAmiri";
+  src:url("amiri-quran-ar.woff2") format("woff2");
+  font-weight:400;font-style:normal;font-display:swap;
+}
+:root{
+  --mushaf-ink:#1b1424;
+  --mushaf-head:#5b1f8a;
+  --mushaf-accent:#a4305a;
+  --mushaf-line:#e8e1f3;
+  --mushaf-soft:#6d6086;
+  --mushaf-softbg:#f7f3fc;
+}
+
+/* ---------- Quran reader dialog ---------- */
+#quranOv{background:#fff;border:1px solid var(--mushaf-line);box-shadow:0 24px 60px rgba(40,20,70,.3)}
+#quranOv .dn-top{background:#fff;border-bottom:1px solid var(--mushaf-line)}
+#quranOv .dn-top h2{color:var(--mushaf-head)}
+#quranOv .dn-body{background:#fff}
+#quranOv .dn-x{background:var(--mushaf-softbg);border:1px solid var(--mushaf-line);color:var(--mushaf-head)}
+#quranOv .btn{background:var(--mushaf-softbg);border:1px solid var(--mushaf-line);color:#4c1d95}
+#quranOv .btn.pri{background:linear-gradient(90deg,#a855f7,#f472b6);border:0;color:#fff}
+#quranOv .q-search{background:#fbf9fe;border:1px solid var(--mushaf-line);color:var(--mushaf-ink);border-radius:14px;padding:12px 14px;font:600 1rem Cairo,sans-serif;width:100%;box-sizing:border-box}
+#quranOv .q-search::placeholder{color:#9b8db4}
+#quranOv .q-msg{color:var(--mushaf-soft)}
+#quranOv .q-list .btn b{background:#e7d6fa;color:#5b1f8a;font-weight:800}
+#quranOv .q-head h3{color:var(--mushaf-head);font-size:1.4rem}
+#quranOv .q-bsm{color:var(--mushaf-ink);font-size:1.6rem;margin:2px 0 12px}
+
+/* ---------- Quran text itself ---------- */
+#quranOv .q-read,#quranOv .q-bsm,
+#wirdModal .q-read,#wirdModal .q-bsm,
+#adhkarBody .dn-card:has(.fd) .tx{
+  font-family:"MushafNaskh","MushafAmiri",serif;
+  color:var(--mushaf-ink);
+}
+#quranOv .q-read{font-size:1.8rem;line-height:2.05}
+#quranOv .q-read .qn,#wirdModal .q-read .qn{
+  font-family:"MushafNaskh","MushafAmiri",serif;
+  color:var(--mushaf-accent);font-size:1.15rem;
+}
+
+/* ---------- Wird (daily Quran page) card ---------- */
+#wirdModal .letter{background:#fff;border:1px solid var(--mushaf-line);box-shadow:0 24px 60px rgba(40,20,70,.3)}
+#wirdModal h3{color:var(--mushaf-head)}
+#wirdModal #wdSub{color:var(--mushaf-soft);opacity:1}
+#wirdModal #wdText{color:var(--mushaf-ink)}
+#wirdModal .q-read{font-size:1.45rem;line-height:2.1}
+#wirdModal .q-bsm{font-size:1.35rem}
+#wirdModal .q-head h3{color:var(--mushaf-head);font-size:1.15rem;margin:14px 0 6px}
+#wirdModal .letter>div:last-child{background:#fff!important;border-top:1px solid var(--mushaf-line)}
+#wirdModal [style*="rgba(255,255,255,.14)"]{background:rgba(120,80,180,.16)!important}
+
+/* ---------- Quran verses inside the adhkar cards ---------- */
+#adhkarBody .dn-card:has(.fd){background:#fff;border:1px solid var(--mushaf-line);color:var(--mushaf-ink)}
+#adhkarBody .dn-card:has(.fd) .tx{font-size:1.6rem;line-height:2.1}
+#adhkarBody .dn-card:has(.fd) .fd{color:var(--mushaf-soft)}
+#adhkarBody .dn-card:has(.fd) .tap{background:var(--mushaf-softbg);border:1px solid var(--mushaf-line);color:#4c1d95}
+#adhkarBody .dn-card.done:has(.fd) .tap{background:linear-gradient(90deg,#a855f7,#f472b6);border:0;color:#fff}
+
+/* softer focus ring on the white pages */
+#quranOv .btn:focus-visible,#quranOv .dn-x:focus-visible,#wirdModal .btn:focus-visible,#quranOv .q-search:focus-visible{outline:2px solid #c3a6e6;outline-offset:2px}
