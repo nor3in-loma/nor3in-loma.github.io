@@ -4,6 +4,15 @@
   src:url("UthmanTN1.woff2") format("woff2");
   font-weight:400;font-style:normal;font-display:swap;
 }
+/* KFGQPC HAFS Uthmanic Script: the Madinah mushaf face, drawn for exactly this
+   Uthmanic text. It covers every mark the site's Quran text uses, so no glyph
+   falls back to another font. Free to use, copy and distribute under its EULA
+   (KFGQPC-HAFS-LICENSE.txt). */
+@font-face{
+  font-family:"MushafHafs";
+  src:url("UthmanicHafs.woff2") format("woff2");
+  font-weight:400;font-style:normal;font-display:swap;
+}
 @font-face{
   font-family:"MushafAmiri";
   src:url("amiri-quran-ar.woff2") format("woff2");
@@ -37,12 +46,12 @@
 #quranOv .q-read,#quranOv .q-bsm,
 #wirdModal .q-read,#wirdModal .q-bsm,
 #adhkarBody .dn-card:has(.fd) .tx{
-  font-family:"MushafNaskh","MushafAmiri",serif;
+  font-family:"MushafHafs","MushafAmiri","MushafNaskh",serif;
   color:var(--mushaf-ink);
 }
 #quranOv .q-read{font-size:1.8rem;line-height:2.05}
 #quranOv .q-read .qn,#wirdModal .q-read .qn{
-  font-family:"MushafNaskh","MushafAmiri",serif;
+  font-family:"MushafAmiri","MushafNaskh",serif;
   color:var(--mushaf-accent);font-size:1.15rem;
 }
 
