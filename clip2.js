@@ -3,7 +3,7 @@ function init(){
 var ph=document.querySelector('#photos .ph');
 if(!ph||document.getElementById('duaAudio'))return;
 var box=document.createElement('div');box.className='player on';box.id='duaPlayer';box.style.cssText='margin:-6px 0 22px';
-box.innerHTML='<audio id="duaAudio" src="dua.m4a" preload="metadata"></audio><div class="pb"><button class="pp" id="duaPlay" type="button" aria-label="تشغيل أو إيقاف">▶</button><div class="pm"><div class="pt">وَآخِرُ دَعْوَاهُمْ أَنِ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ</div><div class="ps" id="duaStat">اضغط للتشغيل</div><div class="bar" id="duaBar" style="cursor:pointer"><i id="duaFill"></i></div></div><div class="disc">🤍</div></div>';
+box.innerHTML='<audio id="duaAudio" src="dua.m4a?v=2" preload="metadata"></audio><div class="pb"><button class="pp" id="duaPlay" type="button" aria-label="تشغيل أو إيقاف">▶</button><div class="pm"><div class="pt">وَآخِرُ دَعْوَاهُمْ أَنِ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ</div><div class="ps" id="duaStat">اضغط للتشغيل</div><div class="bar" id="duaBar" style="cursor:pointer"><i id="duaFill"></i></div></div><div class="disc">🤍</div></div>';
 ph.parentNode.insertBefore(box,ph.nextSibling);
 var a=document.getElementById('duaAudio'),b=document.getElementById('duaPlay'),f=document.getElementById('duaFill'),bar=document.getElementById('duaBar'),st=document.getElementById('duaStat');
 function t(s){s=Math.floor(s||0);return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
