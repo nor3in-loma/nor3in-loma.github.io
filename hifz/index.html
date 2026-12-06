@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<script id="hifz-gate">
+(function(){var ok=false;try{var s=JSON.parse(localStorage.getItem('nlSess')||'null');ok=!!(s&&s.access_token&&s.exp&&Date.now()<s.exp);}catch(e){}
+if(!ok){try{document.documentElement.setAttribute('data-hifz-locked','1');}catch(e){}location.replace('../?hifz=1');}})();
+</script>
+<style>html[data-hifz-locked] body{visibility:hidden}</style>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#150b33">

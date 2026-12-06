@@ -3054,6 +3054,13 @@ var n=0,iv=setInterval(function(){
 <script src="clip2.js"></script>
 <script id="hifz-nav-entry">
 (function () {
+  try {
+    if (/(?:^|[?&])hifz=1(?:&|$)/.test(location.search)) {
+      var ss = null;
+      try { ss = JSON.parse(localStorage.getItem('nlSess') || 'null'); } catch (e) {}
+      if (ss && ss.access_token && ss.exp && Date.now() < ss.exp) { location.replace('hifz/'); return; }
+    }
+  } catch (e) {}
   var LABEL = '📖 حفظ القرآن';
   var HREF = 'hifz/';
   function add() {
