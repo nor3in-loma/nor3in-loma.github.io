@@ -3051,4 +3051,31 @@ var n=0,iv=setInterval(function(){
 })();
 </script>
 <link rel="stylesheet" href="mushaf.css"><script src="clip.js"></script>
-<script src="clip2.js"></script></body></html>
+<script src="clip2.js"></script>
+<script id="hifz-nav-entry">
+(function () {
+  var LABEL = '📖 حفظ القرآن';
+  var HREF = 'hifz/';
+  function add() {
+    var nav = document.getElementById('chips');
+    if (!nav) return false;
+    if (nav.querySelector('[data-hifz-entry]')) return true;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('data-hifz-entry', '1');
+    btn.textContent = LABEL;
+    btn.addEventListener('click', function () { window.location.href = HREF; });
+    var azkar = null, kids = nav.querySelectorAll('button');
+    for (var i = 0; i < kids.length; i++) if (kids[i].textContent.indexOf('أذكار') >= 0) azkar = kids[i];
+    if (azkar && azkar.nextSibling) nav.insertBefore(btn, azkar.nextSibling);
+    else if (azkar) nav.appendChild(btn);
+    else nav.insertBefore(btn, nav.firstChild);
+    return true;
+  }
+  if (!add()) {
+    var mo = new MutationObserver(function () { if (add()) mo.disconnect(); });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+</body></html>
