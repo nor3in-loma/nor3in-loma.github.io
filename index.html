@@ -3151,6 +3151,31 @@ var n=0,iv=setInterval(function(){
     requestAnimationFrame(function () {
       requestAnimationFrame(loadApp);
     });
+    setTimeout(watchBar, 400);
+    setTimeout(watchBar, 1200);
+  }
+
+  // the pinned action bar changes height per screen (one button or two), so the
+  // scroll container's bottom padding follows the bar instead of a fixed guess
+  var __padRO = null;
+  function syncPad() {
+    var d = document.getElementById(DIALOG_ID);
+    if (!d) return;
+    var sc = document.getElementById('hifzScroll');
+    var bar = d.querySelector('#bar');
+    if (!sc || !bar) return;
+    var h = bar.offsetHeight || 0;
+    if (h > 0) sc.style.paddingBottom = (h + 18) + 'px';
+  }
+  function watchBar() {
+    var d = document.getElementById(DIALOG_ID);
+    if (!d) return;
+    syncPad();
+    if (__padRO || !window.ResizeObserver) return;
+    var bar = d.querySelector('#bar');
+    if (!bar) return;
+    __padRO = new ResizeObserver(syncPad);
+    __padRO.observe(bar);
   }
 
   // every screen change starts at the top of the one scroll container
@@ -3162,6 +3187,8 @@ var n=0,iv=setInterval(function(){
     if (!t) return;
     if (!TOP_ACTS.test(t.getAttribute('data-act') || '')) return;
     setTimeout(function () {
+      syncPad();
+      watchBar();
       var sc = document.getElementById('hifzScroll');
       if (sc) sc.scrollTop = 0;
     }, 0);
