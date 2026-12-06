@@ -1937,7 +1937,7 @@ window.__QURAN__ = {"names":["الفاتحة","البقرة","آل عمران","
         if (key === 'chain') { flow.chainRev = true; return; }
         if (key === 'cur') { return; }
         if (key.charAt(0) === 'a' && key.length > 1) {
-          var sy = window.scrollY; flow.rev[key] = 1; renderFlow(); window.scrollTo(0, sy); return;
+          var sy = (document.getElementById('hifzScroll')||document.documentElement).scrollTop; flow.rev[key] = 1; renderFlow(); (document.getElementById('hifzScroll')||document.documentElement).scrollTop = sy; return;
         }
         flow.rev[key] = 1;
       }
@@ -1995,13 +1995,13 @@ window.__QURAN__ = {"names":["الفاتحة","البقرة","آل عمران","
       return renderSetup();
     }
     if (act === 'hint' || act === 'ok' || act === 'bad' || act === 'fixed') {
-      var ii = parseInt(t.getAttribute('data-i'), 10), sy2 = window.scrollY;
+      var ii = parseInt(t.getAttribute('data-i'), 10), sy2 = (document.getElementById('hifzScroll')||document.documentElement).scrollTop;
       if (act === 'hint') flow.hint[ii] = 1;
       else if (act === 'ok') { flow.mark[ii] = 'ok'; delete flow.wrong[ii]; }
       else if (act === 'bad') { flow.wrong[ii] = true; flow.mark[ii] = 'bad'; }
       else flow.fixed[ii] = true;
       renderFlow();
-      window.scrollTo(0, sy2);
+      (document.getElementById('hifzScroll')||document.documentElement).scrollTop = sy2;
       return;
     }
     if (act === 'testmenu') { quiz = null; return renderQuizMenu(); }
@@ -2110,13 +2110,13 @@ window.__QURAN__ = {"names":["الفاتحة","البقرة","آل عمران","
     if (act === 'playall') { playAll(parseInt(t.getAttribute('data-n'), 10)); return; }
     if (act === 'taf') {
       var ts = parseInt(t.getAttribute('data-s'), 10), ta = parseInt(t.getAttribute('data-a'), 10);
-      var kk = tafKey(ts, ta), sy3 = window.scrollY;
+      var kk = tafKey(ts, ta), sy3 = (document.getElementById('hifzScroll')||document.documentElement).scrollTop;
       if (TAF[kk] !== undefined) return;
       fetch('https://api.alquran.cloud/v1/ayah/' + ts + ':' + ta + '/ar.muyassar')
         .then(function (r) { return r.json(); })
         .then(function (d) { TAF[kk] = (d && d.data && d.data.text) || null; })
         .catch(function () { TAF[kk] = null; })
-        .then(function () { if (flow) { renderFlow(); window.scrollTo(0, sy3); } });
+        .then(function () { if (flow) { renderFlow(); (document.getElementById('hifzScroll')||document.documentElement).scrollTop = sy3; } });
       return;
     }
     if (act === 'queue') { return renderQueue(); }
@@ -2142,7 +2142,7 @@ window.__QURAN__ = {"names":["الفاتحة","البقرة","آل عمران","
     if (act === 'qstart') { return startQuiz(8); }
     if (act === 'qagain') { return startQuiz(8); }
     if (act === 'qredo') { var only = quiz.wrong.map(function (q) { return q.p; }); return startQuiz(0, only); }
-    if (act === 'qhint') { quiz.hint = true; var sy3 = window.scrollY; renderQuiz(); window.scrollTo(0, sy3); return; }
+    if (act === 'qhint') { quiz.hint = true; var sy3 = (document.getElementById('hifzScroll')||document.documentElement).scrollTop; renderQuiz(); (document.getElementById('hifzScroll')||document.documentElement).scrollTop = sy3; return; }
     if (act === 'qok') { return answerQuiz(true); }
     if (act === 'qbad') { return answerQuiz(false); }
     if (act === 'notif') { return askNotif(); }

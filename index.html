@@ -3056,6 +3056,43 @@ var n=0,iv=setInterval(function(){
 (function () {
   var BTN_ID = 'hifzBtn';
   var DIALOG_ID = 'hifzModal';
+  var STYLE_ID = 'hifz-shell-css';
+
+  function injectStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    var st = document.createElement('style');
+    st.id = STYLE_ID;
+    st.textContent = [
+      /* full-screen sheet: no card, no margins, nothing of the site around it */
+      '#hifzModal{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;',
+      'width:100vw;max-width:100vw;min-width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;',
+      'background:#150b33;color:#fff;overflow:hidden;display:none;direction:rtl;}',
+      '#hifzModal[open]{display:block;}',
+      '#hifzModal::backdrop{background:#150b33;}',
+      '#hifzModal .hz-shell{display:flex;flex-direction:column;width:100%;height:100%;}',
+      /* header pinned at the top, outside the scroll area */
+      '#hifzModal .hz-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;',
+      'padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#150b33;',
+      'border-bottom:1px solid rgba(255,111,165,.18);z-index:30;}',
+      '#hifzModal .hz-top h3{flex:1 1 auto;min-width:0;margin:0;font-size:17px;font-weight:800;color:#ffd0e2;letter-spacing:.01em;',
+      'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;}',
+      '#hifzModal #hifzClose{flex:0 0 auto;width:auto;max-width:44%;display:inline-block;margin:0;padding:9px 16px;',
+      'font-size:14px;line-height:1.1;white-space:nowrap;border-radius:999px;}',
+      '#hifzModal #bar{position:fixed;left:0;right:0;bottom:0;z-index:40;height:auto;min-height:0;border-radius:0;margin:0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));',
+      'background:linear-gradient(0deg,rgba(21,11,51,.99) 55%,rgba(21,11,51,0));}',
+      '#hifzModal #bar .barin{max-width:560px;margin:0 auto;}',
+      '#hifzModal #bar .barin .btn{display:block;width:100%;margin:0;}',
+      /* the one and only scroll container */
+      '#hifzModal .hz-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;',
+      '-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;',
+      'padding-bottom:calc(104px + env(safe-area-inset-bottom));}',
+      '#hifzModal .hz-scroll .wrap{max-width:560px;margin:0 auto;padding:12px 14px 8px;}',
+      '#hifzModal .hz-scroll .brand{display:none;}',
+      /* the page behind stays frozen while the screen is open */
+      'html.hz-lock,html.hz-lock body{overflow:hidden !important;height:100%;overscroll-behavior:none;}'
+    ].join('');
+    document.head.appendChild(st);
+  }
 
   function buildDialog() {
     if (document.getElementById(DIALOG_ID)) return;
@@ -3064,28 +3101,30 @@ var n=0,iv=setInterval(function(){
     d.id = DIALOG_ID;
     d.setAttribute('aria-label', 'حفظ القرآن');
     d.innerHTML =
-      '<div class="letter" style="text-align:right;padding:14px;max-height:92vh;overflow-y:auto">' +
-        '<h3 style="margin:0 0 10px">📖 حفظ القرآن</h3>' +
-        '<div id="hifzMount"></div>' +
-        '<div style="display:flex;justify-content:center;margin-top:14px">' +
+      '<div class="hz-shell">' +
+        '<div class="hz-top">' +
           '<button class="btn" id="hifzClose" type="button">✕ خروج</button>' +
+          '<h3>📖 حفظ القرآن</h3>' +
+        '</div>' +
+        '<div class="hz-scroll" id="hifzScroll">' +
+          '<div id="hifzMount"></div>' +
         '</div>' +
       '</div>';
     document.body.appendChild(d);
     d.addEventListener('close', function () {
       d.classList.remove('on');
+      document.documentElement.classList.remove('hz-lock');
       var a = document.getElementById('au');
       if (a) { try { a.pause(); } catch (e) {} }
     });
-    var x = d.querySelector('#hifzClose');
-    if (x) x.addEventListener('click', function () { d.classList.remove('on'); try { d.close(); } catch (e) {} });
+    d.querySelector('#hifzClose').addEventListener('click', function () {
+      d.classList.remove('on');
+      try { d.close(); } catch (e) {}
+      document.documentElement.classList.remove('hz-lock');
+    });
   }
 
-  function open() {
-    var d = document.getElementById(DIALOG_ID);
-    if (!d) return;
-    d.classList.add('on');
-    if (!d.open) { try { d.showModal(); } catch (e) {} }
+  function loadApp() {
     if (window.__hifzBooted || document.getElementById('hifz-app-js')) return;
     var s = document.createElement('script');
     s.id = 'hifz-app-js';
@@ -3096,6 +3135,37 @@ var n=0,iv=setInterval(function(){
     };
     document.body.appendChild(s);
   }
+
+  function open() {
+    var d = document.getElementById(DIALOG_ID);
+    if (!d) return;
+    injectStyle();
+    document.documentElement.classList.add('hz-lock');
+    d.classList.add('on');
+    if (!d.open) { try { d.showModal(); } catch (e) {} }
+    var mount = document.getElementById('hifzMount');
+    if (!window.__hifzBooted && mount && !mount.firstChild) {
+      mount.innerHTML = '<div class="card" style="margin:16px 0"><div class="note" style="margin:0">بنجهز الحفظ…</div></div>';
+    }
+    // let the sheet paint before the payload is parsed
+    requestAnimationFrame(function () {
+      requestAnimationFrame(loadApp);
+    });
+  }
+
+  // every screen change starts at the top of the one scroll container
+  var TOP_ACTS = /^(next|open|finish|close|startplan|mode|pace|map|train|rep|settings|closesettings|home|newplan|chaindone|qstart|timedstart|catchup|weekly|humanset|qredo|qagain|finishplan)$/;
+  document.addEventListener('click', function (ev) {
+    var d = document.getElementById(DIALOG_ID);
+    if (!d || !d.open) return;
+    var t = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!t) return;
+    if (!TOP_ACTS.test(t.getAttribute('data-act') || '')) return;
+    setTimeout(function () {
+      var sc = document.getElementById('hifzScroll');
+      if (sc) sc.scrollTop = 0;
+    }, 0);
+  }, true);
 
   function add() {
     var card = document.querySelector('#sec-dhikr .card');
@@ -3110,7 +3180,10 @@ var n=0,iv=setInterval(function(){
     if (wird && wird.parentNode === card) wird.insertAdjacentElement('afterend', btn);
     else card.appendChild(btn);
     buildDialog();
+    injectStyle();
     btn.addEventListener('click', open);
+    // start fetching on finger-down so the tap feels immediate
+    btn.addEventListener('pointerdown', loadApp, { passive: true });
     return true;
   }
 
