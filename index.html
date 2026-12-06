@@ -3052,33 +3052,68 @@ var n=0,iv=setInterval(function(){
 </script>
 <link rel="stylesheet" href="mushaf.css"><script src="clip.js"></script>
 <script src="clip2.js"></script>
-<script id="hifz-nav-entry">
+<script id="hifz-inline">
 (function () {
-  try {
-    if (/(?:^|[?&])hifz=1(?:&|$)/.test(location.search)) {
-      var ss = null;
-      try { ss = JSON.parse(localStorage.getItem('nlSess') || 'null'); } catch (e) {}
-      if (ss && ss.access_token && ss.exp && Date.now() < ss.exp) { location.replace('hifz/'); return; }
-    }
-  } catch (e) {}
-  var LABEL = '📖 حفظ القرآن';
-  var HREF = 'hifz/';
+  var BTN_ID = 'hifzBtn';
+  var DIALOG_ID = 'hifzModal';
+
+  function buildDialog() {
+    if (document.getElementById(DIALOG_ID)) return;
+    var d = document.createElement('dialog');
+    d.className = 'modal';
+    d.id = DIALOG_ID;
+    d.setAttribute('aria-label', 'حفظ القرآن');
+    d.innerHTML =
+      '<div class="letter" style="text-align:right;padding:14px;max-height:92vh;overflow-y:auto">' +
+        '<h3 style="margin:0 0 10px">📖 حفظ القرآن</h3>' +
+        '<div id="hifzMount"></div>' +
+        '<div style="display:flex;justify-content:center;margin-top:14px">' +
+          '<button class="btn" id="hifzClose" type="button">✕ خروج</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(d);
+    d.addEventListener('close', function () {
+      d.classList.remove('on');
+      var a = document.getElementById('au');
+      if (a) { try { a.pause(); } catch (e) {} }
+    });
+    var x = d.querySelector('#hifzClose');
+    if (x) x.addEventListener('click', function () { d.classList.remove('on'); try { d.close(); } catch (e) {} });
+  }
+
+  function open() {
+    var d = document.getElementById(DIALOG_ID);
+    if (!d) return;
+    d.classList.add('on');
+    if (!d.open) { try { d.showModal(); } catch (e) {} }
+    if (window.__hifzBooted || document.getElementById('hifz-app-js')) return;
+    var s = document.createElement('script');
+    s.id = 'hifz-app-js';
+    s.src = 'hifz-app.js';
+    s.onerror = function () {
+      var m = document.getElementById('hifzMount');
+      if (m) m.innerHTML = '<div class="card"><div class="big">مقدرتش أحمّل القسم</div><div class="note">اتأكد إن النت شغال وجرب تاني.</div></div>';
+    };
+    document.body.appendChild(s);
+  }
+
   function add() {
-    var nav = document.getElementById('chips');
-    if (!nav) return false;
-    if (nav.querySelector('[data-hifz-entry]')) return true;
+    var card = document.querySelector('#sec-dhikr .card');
+    if (!card) return false;
+    if (document.getElementById(BTN_ID)) return true;
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.setAttribute('data-hifz-entry', '1');
-    btn.textContent = LABEL;
-    btn.addEventListener('click', function () { window.location.href = HREF; });
-    var azkar = null, kids = nav.querySelectorAll('button');
-    for (var i = 0; i < kids.length; i++) if (kids[i].textContent.indexOf('أذكار') >= 0) azkar = kids[i];
-    if (azkar && azkar.nextSibling) nav.insertBefore(btn, azkar.nextSibling);
-    else if (azkar) nav.appendChild(btn);
-    else nav.insertBefore(btn, nav.firstChild);
+    btn.className = 'btn pri';
+    btn.id = BTN_ID;
+    btn.textContent = '📖 حفظ القرآن';
+    var wird = document.getElementById('wirdBtn');
+    if (wird && wird.parentNode === card) wird.insertAdjacentElement('afterend', btn);
+    else card.appendChild(btn);
+    buildDialog();
+    btn.addEventListener('click', open);
     return true;
   }
+
   if (!add()) {
     var mo = new MutationObserver(function () { if (add()) mo.disconnect(); });
     mo.observe(document.body, { childList: true, subtree: true });
