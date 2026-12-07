@@ -2,19 +2,21 @@
 function init(){
 var ph=document.querySelector('#photos .ph');
 if(!ph||document.getElementById('duaAudio'))return;
-var box=document.createElement('div');box.className='player on';box.id='duaPlayer';box.style.cssText='margin:-6px 0 22px';
-var html='<audio id="duaIntro" src="ayah-intro.mp3" preload="metadata"></audio><audio id="duaAudio" src="dua.m4a?v=2" preload="metadata"></audio>'
- + '<div class="pb" style="align-items:flex-start">'
- + '<button class="pp" id="duaPlay" type="button" aria-label="تشغيل أو إيقاف" style="margin-top:2px">\u25B6</button>'
- + '<div class="pm">'
- + '<div class="pt" style="display:flex;flex-direction:column;gap:2px;text-align:right"><div style="margin:0 0 10px"><div style="font-size:.86rem;line-height:1.95;font-weight:500;color:#fff">وَمِنۡ ءَايَٰتِهِۦٓ أَنۡ خَلَقَ لَكُم مِّنۡ أَنفُسِكُمۡ أَزۡوَٰجٗا لِّتَسۡكُنُوٓاْ إِلَيۡهَا وَجَعَلَ بَيۡنَكُم مَّوَدَّةٗ وَرَحۡمَةًۚ إِنَّ فِي ذَٰلِكَ لَأٓيَٰتٖ لِّقَوۡمٖ يَتَفَكَّرُونَ</div><div style="font-size:.68rem;color:#cbb9ea;margin-top:2px">الروم ٢١</div></div><div style="margin:0 0 10px"><div style="font-size:.86rem;line-height:1.95;font-weight:500;color:#fff">وَٱلَّذِينَ يَقُولُونَ رَبَّنَا هَبۡ لَنَا مِنۡ أَزۡوَٰجِنَا وَذُرِّيَّـٰتِنَا قُرَّةَ أَعۡيُنٖ وَٱجۡعَلۡنَا لِلۡمُتَّقِينَ إِمَامًا</div><div style="font-size:.68rem;color:#cbb9ea;margin-top:2px">الفرقان ٧٤</div></div><div style="margin:0 0 10px"><div style="font-size:.86rem;line-height:1.95;font-weight:500;color:#fff">دَعۡوَىٰهُمۡ فِيهَا سُبۡحَٰنَكَ ٱللَّهُمَّ وَتَحِيَّتُهُمۡ فِيهَا سَلَٰمٞۚ وَءَاخِرُ دَعۡوَىٰهُمۡ أَنِ ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ</div><div style="font-size:.68rem;color:#cbb9ea;margin-top:2px">يونس ١٠</div></div></div>'
- + '<div class="ps" id="duaStat" style="margin-top:6px">اضغط للتشغيل</div>'
- + '<div class="bar" id="duaBar" style="cursor:pointer"><i id="duaFill"></i></div>'
- + '</div>'
- + '<div class="disc">\uD83E\uDD0D</div>'
- + '</div>';
-box.innerHTML=html;
-ph.parentNode.insertBefore(box,ph.nextSibling);
+ph.style.position='relative';
+ph.style.overflow='hidden';
+var wrap=document.createElement('div');
+wrap.id='duaPlayer';
+wrap.style.cssText='position:absolute;left:0;right:0;bottom:0;z-index:3;padding:46px 12px 12px;direction:rtl;'
+ +'background:linear-gradient(to top,rgba(16,8,38,.96) 0%,rgba(16,8,38,.92) 45%,rgba(16,8,38,.72) 70%,rgba(16,8,38,.28) 88%,rgba(16,8,38,0) 100%);';
+wrap.innerHTML='<audio id="duaIntro" src="ayah-intro.mp3" preload="metadata"></audio><audio id="duaAudio" src="dua.m4a?v=2" preload="metadata"></audio>'
+ +'<div id="duaAyahs" style="font-size:.78rem;line-height:1.9;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.75);margin-bottom:10px"><div style="margin:0 0 6px"><span style="margin-inline-end:5px">🤍</span>وَمِنۡ ءَايَٰتِهِۦٓ أَنۡ خَلَقَ لَكُم مِّنۡ أَنفُسِكُمۡ أَزۡوَٰجٗا لِّتَسۡكُنُوٓاْ إِلَيۡهَا وَجَعَلَ بَيۡنَكُم مَّوَدَّةٗ وَرَحۡمَةًۚ إِنَّ فِي ذَٰلِكَ لَأٓيَٰتٖ لِّقَوۡمٖ يَتَفَكَّرُونَ</div><div style="margin:0 0 6px">وَٱلَّذِينَ يَقُولُونَ رَبَّنَا هَبۡ لَنَا مِنۡ أَزۡوَٰجِنَا وَذُرِّيَّـٰتِنَا قُرَّةَ أَعۡيُنٖ وَٱجۡعَلۡنَا لِلۡمُتَّقِينَ إِمَامًا</div><div style="margin:0 0 6px">دَعۡوَىٰهُمۡ فِيهَا سُبۡحَٰنَكَ ٱللَّهُمَّ وَتَحِيَّتُهُمۡ فِيهَا سَلَٰمٞۚ وَءَاخِرُ دَعۡوَىٰهُمۡ أَنِ ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ</div></div>'
+ +'<div style="display:flex;align-items:center;gap:10px;direction:ltr">'
+ +'<button class="pp" id="duaPlay" type="button" aria-label="تشغيل أو إيقاف" style="flex:0 0 auto">\u25B6</button>'
+ +'<div style="flex:1;min-width:0;direction:rtl">'
+ +'<div class="ps" id="duaStat" style="color:#e8d9ff">اضغط للتشغيل</div>'
+ +'<div class="bar" id="duaBar" style="cursor:pointer;margin-top:5px"><i id="duaFill"></i></div>'
+ +'</div></div>';
+ph.appendChild(wrap);
 var intro=document.getElementById('duaIntro');
 var a=document.getElementById('duaAudio'),b=document.getElementById('duaPlay'),f=document.getElementById('duaFill'),bar=document.getElementById('duaBar'),st=document.getElementById('duaStat');
 var phase='idle';
