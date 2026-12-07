@@ -9,7 +9,7 @@ wrap.id='duaPlayer';
 wrap.style.cssText='position:absolute;left:0;right:0;bottom:0;z-index:3;padding:46px 12px 12px;direction:rtl;'
  +'background:linear-gradient(to top,rgba(16,8,38,.96) 0%,rgba(16,8,38,.92) 45%,rgba(16,8,38,.72) 70%,rgba(16,8,38,.28) 88%,rgba(16,8,38,0) 100%);';
 wrap.innerHTML='<audio id="duaIntro" src="ayah-intro.mp3" preload="metadata"></audio><audio id="duaAudio" src="dua.m4a?v=2" preload="metadata"></audio>'
- +'<div id="duaAyahs" style="font-size:.78rem;line-height:1.9;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.75);margin-bottom:10px"><div style="margin:0 0 6px"><span style="margin-inline-end:5px">🤍</span>وَمِنۡ ءَايَٰتِهِۦٓ أَنۡ خَلَقَ لَكُم مِّنۡ أَنفُسِكُمۡ أَزۡوَٰجٗا لِّتَسۡكُنُوٓاْ إِلَيۡهَا وَجَعَلَ بَيۡنَكُم مَّوَدَّةٗ وَرَحۡمَةًۚ إِنَّ فِي ذَٰلِكَ لَأٓيَٰتٖ لِّقَوۡمٖ يَتَفَكَّرُونَ</div><div style="margin:0 0 6px">وَٱلَّذِينَ يَقُولُونَ رَبَّنَا هَبۡ لَنَا مِنۡ أَزۡوَٰجِنَا وَذُرِّيَّـٰتِنَا قُرَّةَ أَعۡيُنٖ وَٱجۡعَلۡنَا لِلۡمُتَّقِينَ إِمَامًا</div><div style="margin:0 0 6px">دَعۡوَىٰهُمۡ فِيهَا سُبۡحَٰنَكَ ٱللَّهُمَّ وَتَحِيَّتُهُمۡ فِيهَا سَلَٰمٞۚ وَءَاخِرُ دَعۡوَىٰهُمۡ أَنِ ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ</div></div>'
+ +'<div id="duaAyahs" style="font-size:1.05rem;line-height:1.5;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.75);margin-bottom:10px">🤍</div>'
  +'<div style="display:flex;align-items:center;gap:10px;direction:ltr">'
  +'<button class="pp" id="duaPlay" type="button" aria-label="تشغيل أو إيقاف" style="flex:0 0 auto">\u25B6</button>'
  +'<div style="flex:1;min-width:0;direction:rtl">'
