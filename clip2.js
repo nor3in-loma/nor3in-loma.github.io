@@ -17,6 +17,11 @@ wrap.innerHTML='<audio id="duaIntro" src="ayah-intro.mp3" preload="metadata"></a
  +'<div class="bar" id="duaBar" style="cursor:pointer;margin-top:5px"><i id="duaFill"></i></div>'
  +'</div></div>';
 ph.appendChild(wrap);
+var cap=ph.querySelector('p');
+function fitCap(){wrap.style.bottom=(cap?cap.offsetHeight:0)+'px';}
+fitCap();window.addEventListener('resize',fitCap);
+if(window.ResizeObserver&&cap){new ResizeObserver(fitCap).observe(cap);}
+
 ['click','pointerdown','mousedown','touchstart'].forEach(function(ev){wrap.addEventListener(ev,function(e){e.stopPropagation();},false);});
 var intro=document.getElementById('duaIntro');
 var a=document.getElementById('duaAudio'),b=document.getElementById('duaPlay'),f=document.getElementById('duaFill'),bar=document.getElementById('duaBar'),st=document.getElementById('duaStat');
