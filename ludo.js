@@ -353,7 +353,8 @@ function renderDie(v,anim,ms){
           {transform:'translateY(0px) rotateX('+TX+'deg) rotateY('+TY+'deg)',offset:0},
           {transform:'translateY(-15px) rotateX('+(ex-420)+'deg) rotateY('+(ey-620)+'deg)',offset:0.32,easing:'ease-out'},
           {transform:'translateY(0px) rotateX('+(ex-170)+'deg) rotateY('+(ey-240)+'deg)',offset:0.62,easing:'ease-in'},
-          {transform:'translateY(-7px) rotateX('+(ex+16)+'deg) rotateY('+(ey+20)+'deg)',offset:0.8,easing:'ease-out'},
+          {transform:'translateY(-8px) rotateX('+(ex+18)+'deg) rotateY('+(ey+22)+'deg)',offset:0.78,easing:'ease-out'},
+          {transform:'translateY(0px) rotateX('+(ex-5)+'deg) rotateY('+(ey-7)+'deg)',offset:0.9,easing:'ease-in-out'},
           {transform:'translateY(0px) rotateX('+ex+'deg) rotateY('+ey+'deg)',offset:1}
         ],{duration:dur,easing:'linear'});
       }catch(e){}
@@ -363,7 +364,24 @@ function renderDie(v,anim,ms){
     cube.style.transform='translateY(0px) rotateX('+(b[0]+TX)+'deg) rotateY('+(b[1]+TY)+'deg)';
   }
 }
-function flash(t,to){var el=$(to||'ldHint');if(el)el.textContent=t||''}
+var hintHold=0,hintTxt='';
+function setHint(el,t){
+  if(!el||el.textContent===t)return;
+  el.textContent=t;
+  try{if(el.animate)el.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'})}catch(e){}
+}
+function flash(t,to){
+  var el=$(to||'ldHint');if(!el)return;
+  if((to||'ldHint')==='ldHint'&&Date.now()<hintHold){if(el.textContent!==hintTxt)setHint(el,hintTxt);return}
+  setHint(el,t||'');
+}
+/* a message keeps its place for a moment instead of being wiped by the next render */
+function flashSticky(t,ms){
+  hintTxt=t||'';hintHold=Date.now()+(ms||1700);
+  var el=$('ldHint');if(el)setHint(el,hintTxt);
+  var u=hintHold;
+  later(function(){if(Date.now()>=u){hintHold=0;var e2=$('ldHint');if(e2&&e2.textContent===hintTxt)setHint(e2,'')}},ms+40);
+}
 function msg(t){var a=$('ldMsg'),b=$('ldMsg2');if(a)a.textContent=t||'';if(b)b.textContent=t||''}
 
 function statusHtml(){
@@ -486,14 +504,14 @@ function animatePiece(c,i,fromP,toP,cb){
   el.classList.add('mv');
   var pts=[(fromP===-1)?yardC(c,i):centerOf(c,i,fromP)];
   for(q=0;q<seq.length;q++)pts.push(centerOf(c,i,seq[q]));
-  var n=seq.length,per=Math.max(92,Math.min(120,Math.round(520/n))),dur=per*n;
+  var n=seq.length,per=Math.max(120,Math.min(140,Math.round(140-n*3))),dur=per*n;
   /* one short arc per square: rise (ease-out) -> fall (ease-in) -> tiny settle */
   var kf=[{offset:0,transform:tf(pts[0][0],pts[0][1],1),easing:'ease-out'}];
   for(q=1;q<=n;q++){
     var A=pts[q-1],B=pts[q],b=(q-1)/n;
-    kf.push({offset:b+0.40/n,transform:tf((A[0]+B[0])/2,(A[1]+B[1])/2-13,1),easing:'ease-in'});
+    kf.push({offset:b+0.40/n,transform:tf((A[0]+B[0])/2,(A[1]+B[1])/2-18,1),easing:'ease-in'});
     kf.push({offset:b+0.82/n,transform:tf(B[0],B[1],1),easing:'linear'});
-    kf.push({offset:b+0.92/n,transform:tf(B[0],B[1]-2,1),easing:'ease-out'});
+    kf.push({offset:b+0.92/n,transform:tf(B[0],B[1]-3,1),easing:'ease-out'});
     kf.push({offset:b+1.00/n,transform:tf(B[0],B[1],1)});
   }
   var done=false;
@@ -581,16 +599,16 @@ function doRoll(){
   state.phase=mv.length?'move':'roll';
   rolling=true;rollAt=Date.now();
   var el=$('ldDie');if(el)el.classList.add('rolling');
-  var dur=950;
+  var dur=1000;
   renderDie(d,true,dur);
-  later(function(){playSfx('land',0.45)},dur-150);
+  later(function(){playSfx('land',0.45)},dur-140);
   later(function(){
     rolling=false;
     if(el)el.classList.remove('rolling');
     render();publish();
-    if(forfeit){flash('تلات ستات ورا بعض! الدور عدّى 🎲');later(pass,700);return}
-    if(!mv.length){flash('مفيش حركة ممكنة، الدور عدّى 😅');later(pass,700);return}
-    if(mv.length===1&&!(mode==='solo'&&c!==myColor)){later(function(){doMove(mv[0].i)},380)}
+    if(forfeit){flashSticky('تلات ستات ورا بعض! الدور عدّى 🎲',1700);later(pass,900);return}
+    if(!mv.length){flashSticky('مفيش حركة ممكنة، الدور عدّى 😅',1700);later(pass,900);return}
+    if(mv.length===1&&!(mode==='solo'&&c!==myColor)){later(function(){doMove(mv[0].i)},420)}
   },dur+40);
   render();
 }
@@ -618,16 +636,22 @@ function doMove(i,auto){
       state.n++;publish();render();celebrate();if(c===myColor)sfxWin();else sfxLose();return;
     }
     var extra=(state.die===6)||cap.length>0||toHome;
+    var hold=(cap.length||toHome)?320:130;
+    busy=true;busyAt=Date.now();
     if(extra){
-      state.die=0;state.phase='roll';state.n++;publish();render();
-      if(mode==='solo'&&state.turn===aiColor)later(aiTurn,350);
+      later(function(){
+        busy=false;state.die=0;state.phase='roll';state.n++;publish();render();
+        if(mode==='solo'&&state.turn===aiColor)later(aiTurn,360);
+      },hold);
       return;
     }
-    nextTurn(state);state.n++;publish();render();
-    if(mode==='solo'&&state.turn===aiColor)later(aiTurn,380);
+    later(function(){
+      busy=false;nextTurn(state);state.n++;publish();render();
+      if(mode==='solo'&&state.turn===aiColor)later(aiTurn,400);
+    },hold);
   });
-  if(cap.length){flash('أكلت قطعة! 💥');sfxCap()}
-  else if(toHome){flash('وصلت البيت 🏠');sfxHome()}
+  if(cap.length){flashSticky('أكلت قطعة! 💥',1900);sfxCap()}
+  else if(toHome){flashSticky('وصلت البيت 🏠',1900);sfxHome()}
 }
 
 
@@ -673,15 +697,15 @@ function aiTurn(){
     state.phase=mv.length?'move':'roll';
     rolling=true;rollAt=Date.now();
     var el=$('ldDie');if(el)el.classList.add('rolling');
-    renderDie(d,true,700);
-    later(function(){playSfx('land',0.45)},560);
+    renderDie(d,true,950);
+    later(function(){playSfx('land',0.45)},820);
     later(function(){
       rolling=false;if(el)el.classList.remove('rolling');
       render();publish();
-      if(forfeit){flash('الموبايل رمى تلات ستات، الدور عدّى');later(pass,450);return}
-      if(!mv.length){flash('الموبايل مفيش عنده حركة');later(pass,450);return}
-      later(function(){aiMove(mv)},180);
-    },740);
+      if(forfeit){flashSticky('الموبايل رمى تلات ستات، الدور عدّى',1500);later(pass,700);return}
+      if(!mv.length){flashSticky('الموبايل مينفعش يتحرك',1500);later(pass,700);return}
+      later(function(){aiMove(mv)},200);
+    },990);
     render();
   },120);
 }
