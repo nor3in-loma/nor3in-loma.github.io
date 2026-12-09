@@ -431,9 +431,10 @@ function animatePiece(c,i,fromP,toP,cb){
   else for(p=fromP+1;p<=toP;p++)seq.push(p);
   if(!el||!seq.length){cb&&cb();return}
   busy=true;busyAt=Date.now();renderBusy();
+  el.classList.add('mv');
   var pts=[(fromP===-1)?yardC(c,i):centerOf(c,i,fromP)];
   for(q=0;q<seq.length;q++)pts.push(centerOf(c,i,seq[q]));
-  var n=seq.length,per=Math.max(78,Math.min(118,Math.round(460/n))),dur=per*n;
+  var n=seq.length,per=Math.max(72,Math.min(104,Math.round(400/n))),dur=per*n;
   var kf=[{offset:0,transform:tf(pts[0][0],pts[0][1],1)}];
   for(q=1;q<=n;q++){
     var A=pts[q-1],B=pts[q];
@@ -446,6 +447,7 @@ function animatePiece(c,i,fromP,toP,cb){
     stopAnim();
     disp[c][i]=seq[seq.length-1];
     busy=false;
+    try{el.classList.remove('mv')}catch(e){}
     try{el.style.transform=''}catch(e){}
     layoutAll();render();sfxLand();cb&&cb();
   }
@@ -478,15 +480,8 @@ function animatePiece(c,i,fromP,toP,cb){
   }else{
     rafAnim();
   }
-  /* step sounds only: no DOM work in this ticker */
-  var st=performance.now(),si=0;
-  var tk=function(){
-    if(done)return;
-    var el2=performance.now()-st;
-    while(si<n&&el2>=(si+1)*per){si++;sfxStep()}
-    requestAnimationFrame(tk);
-  };
-  requestAnimationFrame(tk);
+  /* step sounds: scheduled once, no per-frame callback at all */
+  for(var si=1;si<=n;si++){(function(k){later(function(){if(!done)sfxStep()},k*per)})(si)}
   setTimeout(finish,dur+450);
 }
 

@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>لودو — معاينة</title>
-<link rel="stylesheet" href="ludo.css?v=8">
+<link rel="stylesheet" href="ludo.css?v=9">
 <style>
 html,body{margin:0;min-height:100%;background:#150b33;font-family:Cairo,"Noto Sans Arabic",system-ui,sans-serif;color:#f4ecff}
 .pv{padding:20px 18px 6px;text-align:center;line-height:2;font-size:16px}
@@ -13,8 +13,8 @@ html,body{margin:0;min-height:100%;background:#150b33;font-family:Cairo,"Noto Sa
 <div class="pv">🎲 <b>معاينة لعبة اللودو</b><br><small>دي صفحة تجربة بس — اللعبة بقت جوه الموقع في قسم «ألعاب أونلاين» تحت إكس أو والدومينو</small></div>
 <button id="pvOpen" type="button">افتح اللعبة 🎲</button>
 <script>var _m=/[?&]who=([XO])/.exec(location.search);try{localStorage.setItem('xoWho',_m?_m[1]:'X')}catch(e){}</script>
-<script src="ludo-sfx.js?v=3"></script>
-<script src="ludo.js?v=14"></script>
+<script src="ludo-sfx.js?v=4"></script>
+<script src="ludo.js?v=15"></script>
 <script>
 document.getElementById('pvOpen').addEventListener('click',function(){if(window.__ludoOpen)window.__ludoOpen()});
 setTimeout(function(){if(window.__ludoOpen)window.__ludoOpen()},200);
