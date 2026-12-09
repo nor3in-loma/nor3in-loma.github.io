@@ -228,58 +228,51 @@ function isMyTurn(){
   return state.turn===myColor;
 }
 
-/* ---------- sound (tiny WebAudio, no files) ---------- */
-var AC=null;
-function ac(){
-  try{
-    if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}
-    if(AC.state==='suspended')AC.resume();
-    return AC;
-  }catch(e){return null}
-}
-function beep(freq,dur,type,vol,slideTo){
-  var a=ac();if(!a)return;
-  try{
-    var o=a.createOscillator(),g=a.createGain();
-    o.type=type||'sine';o.frequency.value=freq;
-    if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,a.currentTime+dur);
-    g.gain.value=vol||0.05;
-    g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+dur);
-    o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+dur+0.02);
-  }catch(e){}
-}
-function noiseBurst(a,t0,dur,vol,fq){
-  try{
-    var n=Math.max(1,(a.sampleRate*dur)|0),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);
-    for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6);
-    var src=a.createBufferSource();src.buffer=buf;
-    var bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq;bp.Q.value=1.1;
-    var g=a.createGain();g.gain.value=vol;g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-    src.connect(bp);bp.connect(g);g.connect(a.destination);src.start(t0);
-  }catch(e){}
-}
-function sfxDice(){
-  var a=ac();if(!a)return;
-  var t0=a.currentTime+0.01;
-  for(var i=0;i<10;i++){
-    var t=t0+i*0.058+Math.random()*0.015;
-    noiseBurst(a,t,0.07,0.14,900+Math.random()*1700);
+/* ---------- sound: real audio files (iOS plays these even with the silent switch on) ---------- */
+var SFX={},sfxPrimed=false,sfxFlip=false;
+function sfxInit(){
+  if(sfxPrimed)return;sfxPrimed=true;
+  var src=window.LDSFX||{};
+  Object.keys(src).forEach(function(k){
     try{
-      var o=a.createOscillator(),g=a.createGain();
-      o.type='square';o.frequency.value=260+Math.random()*620;
-      g.gain.value=0.055;g.gain.exponentialRampToValueAtTime(0.0001,t+0.055);
-      o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+0.06);
+      var a=new Audio();
+      a.src=src[k];a.preload='auto';a.setAttribute('playsinline','');a.volume=1;
+      SFX[k]=a;try{a.load()}catch(e){}
     }catch(e){}
-  }
-  noiseBurst(a,t0+0.62,0.1,0.18,650);
-  beep(180,0.12,'sine',0.07,90);
+  });
+  ['step','land'].forEach(function(k){
+    if(!SFX[k])return;
+    try{var c=SFX[k].cloneNode(true);c.preload='auto';c.volume=1;SFX[k+'_b']=c;c.load()}catch(e){}
+  });
 }
-function sfxStep(){beep(620,0.05,'triangle',0.075);setTimeout(function(){beep(880,0.035,'sine',0.045)},32)}
-function sfxLand(){beep(430,0.07,'sine',0.07)}
-function sfxCap(){beep(320,0.3,'sawtooth',0.06,90)}
-function sfxHome(){beep(700,0.12,'sine',0.06);setTimeout(function(){beep(980,0.18,'sine',0.06)},110)}
-function sfxWin(){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){beep(f,0.26,'sine',0.07)},i*130)});setTimeout(function(){beep(1318,0.4,'sine',0.05)},560)}
-function sfxLose(){[440,392,330].forEach(function(f,i){setTimeout(function(){beep(f,0.34,'triangle',0.055)},i*190)});setTimeout(function(){beep(220,0.5,'sine',0.05)},600)}
+function sfxUnlock(){
+  sfxInit();
+  Object.keys(SFX).forEach(function(k){
+    var a=SFX[k];
+    try{
+      a.volume=0;
+      var p=a.play();
+      var done=function(){try{a.pause();a.currentTime=0;a.volume=1}catch(e){}};
+      if(p&&p.then)p.then(done).catch(function(){try{a.volume=1}catch(e){}});
+      else setTimeout(done,60);
+    }catch(e){try{a.volume=1}catch(e2){}}
+  });
+}
+function playSfx(k,vol){
+  var a=SFX[k];if(!a)return;
+  if(k==='step'||k==='land'){sfxFlip=!sfxFlip;if(sfxFlip&&SFX[k+'_b'])a=SFX[k+'_b']}
+  try{
+    a.currentTime=0;a.volume=(vol==null?1:vol);
+    var p=a.play();if(p&&p.catch)p.catch(function(){});
+  }catch(e){}
+}
+function sfxDice(){playSfx('dice',0.95)}
+function sfxStep(){playSfx('step',0.5)}
+function sfxLand(){playSfx('land',0.6)}
+function sfxCap(){playSfx('cap',0.75)}
+function sfxHome(){playSfx('home',0.8)}
+function sfxWin(){playSfx('win',0.9)}
+function sfxLose(){playSfx('lose',0.85)}
 
 /* ---------- rendering ---------- */
 var PIPS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -942,8 +935,9 @@ if(location.search.indexOf('lddebug')>=0){
   };
 }
 ['pointerdown','touchstart','click','keydown'].forEach(function(ev){
-  document.addEventListener(ev,function(){try{ac()}catch(e){}},{once:true,passive:true});
+  document.addEventListener(ev,function(){try{sfxUnlock()}catch(e){}},{capture:true,once:true,passive:true});
 });
+try{sfxInit()}catch(e){}
 if(document.body)boot();
 else document.addEventListener('DOMContentLoaded',boot);
 })();
