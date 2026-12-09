@@ -287,10 +287,11 @@ function statusHtml(){
   if(!state)return '';
   if(state.win){
     var me=state.win===myColor;
-    if(mode==='solo')return me?'مبروووك كسبت 🎉♥️<br>الموبايل خسر 😂':'الموبايل كسب الجولة دي 😅<br>جرب تاني 💜';
-    var wm=NM[OWNER[state.win]]||'';
-    return me?('مبروووك كسبت 🎉♥️<br>'+(state.win===myColor?(myColor==='R'?'أشطر شطورة يا روحي 😍':'كوكو لعيب مفيش مستوى 🥱😂'):''))
-             :(wm+' كسب الجولة دي 😅<br>'+(myColor==='R'?'شد حيلك يا روحي، كوكو لعيب مفيش مستوى 😂❤️':'شد حيلك يا روحي، كوكو لعيب مفيش مستوى 😂❤️'));
+    if(mode==='solo')return me?('مبروووك كسبت 🎉♥️<br>'+(who==='O'?'أشطر شطورة يا روحي 😍':'كوكو لعيب مفيش مستوى 🥱😂'))
+                           :('الموبايل كسب الجولة دي 😅<br>'+(who==='O'?'شد حيلك يا روحي 😂❤️':'شد حيلك أو هرد لك 😂'));
+    var wm=OWNER[state.win];
+    return me?('مبروووك كسبت 🎉♥️<br>'+(myMark==='O'?'أشطر شطورة يا روحي 😍':'كوكو لعيب مفيش مستوى 🥱😂'))
+             :(NM[wm]+' كسب الجولة دي 😅<br>'+(wm==='O'?'شد حيلك أو هرد لك 😂':'شد حيلك يا روحي، كوكو لعيب مفيش مستوى 😂❤️'));
   }
   var c=state.turn,me=(c===myColor);
   if(state.phase==='move')return me?'دورك! اختار قطعة تحركها 🐎':'دور '+nmOf(c)+'… بيحرك قطعة 🐎';
@@ -567,7 +568,7 @@ function dec(str){
 }
 function topic(s){return 'nor3in-loma-ld2/'+roomId+'/'+s}
 function inviteUrl(){
-  var base=location.href.split('#')[0];
+  var base=location.origin+location.pathname;
   return base+'#ludo='+encodeURIComponent(secret||'');
 }
 function codeShow(){return (secret||'').replace(/(.{4})(?=.)/g,'$1-')}
