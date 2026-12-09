@@ -280,7 +280,7 @@ function playSfx(k,vol){
     var p=a.play();if(p&&p.catch)p.catch(function(){});
   }catch(e){}
 }
-function sfxDice(){playSfx('dice',0.95)}
+function sfxDice(){playSfx('dice',0.7)}
 function sfxStep(){playSfx('step',0.5)}
 function sfxLand(){playSfx('land',0.6)}
 function sfxCap(){playSfx('cap',0.75)}
@@ -753,6 +753,7 @@ function paintPick(){
 function chooseColor(c){
   if(c===joinHostCol){msg('اللون ده ماخوذ — اختار لون تاني');return}
   pickColor=c;savePick();paintPick();
+  /* silent on purpose: no sound on a colour pick */
 }
 /* ---------- flow ---------- */
 function ovOpen(){var o=$('ldOv');return !!(o&&o.open)}
@@ -993,8 +994,16 @@ if(location.search.indexOf('lddebug')>=0){
     celebrate:function(){celebrate()}
   };
 }
+var sfxUnlocked=false;
+function firstGesture(e){
+  if(sfxUnlocked)return;
+  var t=e&&e.target;
+  if(t&&t.closest&&t.closest('#ldPick'))return;   /* picking a colour stays silent */
+  sfxUnlocked=true;
+  try{sfxUnlock()}catch(err){}
+}
 ['pointerdown','touchstart','click','keydown'].forEach(function(ev){
-  document.addEventListener(ev,function(){try{sfxUnlock()}catch(e){}},{capture:true,once:true,passive:true});
+  document.addEventListener(ev,firstGesture,{capture:true,passive:true});
 });
 try{sfxInit()}catch(e){}
 if(document.body)boot();
