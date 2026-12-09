@@ -26,7 +26,7 @@
 .ld-row{display:flex;gap:8px}
 .ld-row .ld-btn{margin-top:0;flex:1}
 .ld-row .ld-btn.pri{flex:1.35;padding-left:10px;padding-right:10px;font-size:.9rem}
-.ld-card{background:var(--ld-glass);border:1px solid rgba(255,111,165,.28);border-radius:22px;padding:18px 14px;text-align:center;margin-bottom:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ld-card{background:rgba(18,26,50,.94);border:1px solid rgba(255,111,165,.28);border-radius:22px;padding:18px 14px;text-align:center;margin-bottom:12px}
 .ld-note{color:var(--ld-soft);font-size:.92rem;margin:12px 0 0}
 .ld-hud{display:flex;gap:8px;margin:0 0 8px}
 .ld-card.compact .ld-note{display:none}
@@ -49,16 +49,17 @@
 #ldSvg{position:absolute;inset:0;display:block;width:100%;height:100%}
 .ld-wrap{position:relative;flex:1 1 0;aspect-ratio:1/1;width:auto;max-width:100%;min-height:150px;margin:0 auto;border-radius:18px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07)}
 #ldSvg{display:block;width:100%;height:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.ld-pc{will-change:transform}
+.ld-pc{will-change:transform;transform-box:fill-box;transform-origin:center}
+#ldSvg.ld-busy .ld-pc .ld-halo,#ldSvg.ld-busy .ld-pc .ld-ring,#ldSvg.ld-busy .ld-pc .ld-ring2,#ldSvg.ld-busy .ld-pc .ld-up,#ldSvg.ld-busy .ld-pc .ld-upb{animation:none!important}
 .ld-pc .ld-ring,.ld-pc .ld-ring2{opacity:0;transition:opacity .18s}
 .ld-pc .ld-halo{opacity:0;transition:opacity .2s}
 .ld-pc .ld-up,.ld-pc .ld-upb{opacity:0;transition:opacity .2s}
-.ld-pc.yrd .ld-upb{opacity:.95;animation:ldUp .8s ease-in-out infinite}
-.ld-pc.yrd .ld-up{opacity:1;animation:ldUp .8s ease-in-out infinite}
+.ld-pc.yrd .ld-upb{opacity:.95}
+.ld-pc.yrd .ld-up{opacity:1}
 @keyframes ldUp{0%,100%{transform:translateY(1px)}50%{transform:translateY(-5px)}}
 .ld-pc.can .ld-halo{opacity:.7;animation:ldHalo 1.1s ease-in-out infinite}
-.ld-pc.yrd .ld-halo{opacity:1;animation:ldHalo .72s ease-in-out infinite}
-.ld-pc.yrd .ld-ring{stroke-width:4.8;animation:ldRingY .72s ease-in-out infinite}
+.ld-pc.yrd .ld-halo{opacity:.85}
+.ld-pc.yrd .ld-ring{stroke-width:4.8}
 .ld-pc.yrd[data-c="R"] .ld-ring,.ld-pc.yrd[data-c="R"] .ld-up{stroke:#d0122f}
 .ld-pc.yrd[data-c="G"] .ld-ring,.ld-pc.yrd[data-c="G"] .ld-up{stroke:#128a4e}
 .ld-pc.yrd .ld-ring2{stroke:#fff;opacity:.55}

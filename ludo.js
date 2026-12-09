@@ -187,14 +187,17 @@ var HTML=
   +'<div class="ld-wrap" id="ldWrap"><svg id="ldSvg" viewBox="-20 -20 680 680" role="img" aria-label="لوحة لودو"><g id="ldBoardG"></g><g id="ldPieces"></g><g id="ldFx"></g></svg></div>'
   +'<div class="ld-dock"><div class="ld-die" id="ldDie" role="button" aria-label="الزهر"><div class="ld-cube" id="ldCube"></div></div><button class="ld-btn pri" id="ldRoll" type="button" style="flex:1;margin:0">🎲 ارمي الزهر</button></div>'
   +'<div class="ld-hint" id="ldHint"></div>'
-  +'<div class="ld-row" style="margin-top:8px"><button class="ld-btn pri" id="ldAgain" type="button" style="margin:0">🔄 جولة جديدة</button><button class="ld-btn" id="ldLeave" type="button" style="margin:0">🚪 خروج</button></div>'
+  +'<div class="ld-row" id="ldTakeRow" style="display:none;margin-top:8px"><button class="ld-btn pri" id="ldTakeOver" type="button" style="margin:0">🎮 كمّل الدور بدله</button></div>'
+ +'<div class="ld-row" style="margin-top:8px"><button class="ld-btn pri" id="ldAgain" type="button" style="margin:0">🔄 جولة جديدة</button><button class="ld-btn" id="ldLeave" type="button" style="margin:0">🚪 خروج</button></div>'
   +'<div class="ld-msg" id="ldMsg2"></div>'
  +'</div>'
 +'</div>';
 
 /* ---------- state ---------- */
+var gid=0;
+function later(fn,ms){var g=gid;return setTimeout(function(){if(g!==gid)return;fn()},ms)}
 var state=null, disp={R:[-1,-1,-1,-1],G:[-1,-1,-1,-1],Y:[-1,-1,-1,-1],B:[-1,-1,-1,-1]}, busy=false, rolling=false, busyAt=0, rollAt=0;
-var mode='menu', lvl='easy', myMark='X', myColor='R', round=1, animId=0;
+var mode='menu', lvl='easy', myMark='X', myColor='R', round=1, animId=0, fillIn=false;
 
 function newGame(sc,r){
   return {v:1,n:1,turn:cols.X,die:0,phase:'roll',six:0,
@@ -242,46 +245,59 @@ function isMyTurn(){
 }
 
 /* ---------- sound: real audio files (iOS plays these even with the silent switch on) ---------- */
-var SFX={},sfxPrimed=false,sfxFlip=false;
+var SFX={};
+var sfxPrimed=false,sfxPool={},sfxIdx={};
+function mkAudio(src){
+  var a=new Audio();
+  a.src=src;a.preload='auto';a.setAttribute('playsinline','');a.volume=1;
+  try{a.load()}catch(e){}
+  return a;
+}
 function sfxInit(){
   if(sfxPrimed)return;sfxPrimed=true;
   var src=window.LDSFX||{};
   Object.keys(src).forEach(function(k){
-    try{
-      var a=new Audio();
-      a.src=src[k];a.preload='auto';a.setAttribute('playsinline','');a.volume=1;
-      SFX[k]=a;try{a.load()}catch(e){}
-    }catch(e){}
-  });
-  ['step','land'].forEach(function(k){
-    if(!SFX[k])return;
-    try{var c=SFX[k].cloneNode(true);c.preload='auto';c.volume=1;SFX[k+'_b']=c;c.load()}catch(e){}
+    var cnt=(k==='step'||k==='dice')?3:2;
+    sfxPool[k]=[];
+    for(var j=0;j<cnt;j++){
+      try{sfxPool[k].push(mkAudio(src[k]))}catch(e){}
+    }
+    sfxIdx[k]=0;
   });
 }
-function sfxUnlock(){
+/* silent warm-up: decodes every sound so the first real play is instant */
+function sfxPrime(){
   sfxInit();
-  Object.keys(SFX).forEach(function(k){
-    var a=SFX[k];
-    try{
-      a.volume=0;
-      var p=a.play();
-      var done=function(){try{if(a.__used)return;a.pause();a.currentTime=0;a.volume=1}catch(e){}};
-      if(p&&p.then)p.then(done).catch(function(){try{a.volume=1}catch(e){}});
-      else setTimeout(done,60);
-    }catch(e){try{a.volume=1}catch(e2){}}
+  Object.keys(sfxPool).forEach(function(k){
+    sfxPool[k].forEach(function(a){
+      if(a.__p)return;
+      a.__p=1;
+      try{
+        a.volume=0;
+        var pr=a.play();
+        var done=function(){try{a.pause();a.currentTime=0;a.volume=1}catch(e){}};
+        if(pr&&pr.then)pr.then(done).catch(function(){try{a.volume=1}catch(e){}});
+        else setTimeout(done,90);
+      }catch(e){try{a.volume=1}catch(e2){}}
+    });
   });
 }
 function playSfx(k,vol){
-  var a=SFX[k];if(!a)return;
-  a.__used=true;
-  if(k==='step'||k==='land'){sfxFlip=!sfxFlip;if(sfxFlip&&SFX[k+'_b'])a=SFX[k+'_b']}
+  var pool=sfxPool[k];
+  if(!pool||!pool.length){sfxInit();pool=sfxPool[k]}
+  if(!pool||!pool.length)return;
+  var i=sfxIdx[k]%pool.length;sfxIdx[k]=i+1;
+  var a=pool[i];
   try{
+    if(a.readyState===0)try{a.load()}catch(e){}
     a.currentTime=0;a.volume=(vol==null?1:vol);
-    var p=a.play();if(p&&p.catch)p.catch(function(){});
+    var pr=a.play();
+    if(pr&&pr.catch)pr.catch(function(){});
   }catch(e){}
 }
-function sfxDice(){playSfx('dice',0.7)}
-function sfxStep(){playSfx('step',0.5)}
+function sfxUnlock(){sfxPrime()}
+function sfxDice(){playSfx('dice',1)}
+function sfxStep(){playSfx('step',0.32)}
 function sfxLand(){playSfx('land',0.6)}
 function sfxCap(){playSfx('cap',0.75)}
 function sfxHome(){playSfx('home',0.8)}
@@ -351,18 +367,20 @@ function render(){
   st.className='ld-status'+(state.win?' win':((isMyTurn()&&!busy)?' my':''));
   st.innerHTML=statusHtml();
   var rollBtn=$('ldRoll'),die=$('ldDie');
-  var canRoll=!busy&&!rolling&&isMyTurn()&&state.phase==='roll';
+  var mine=isMyTurn()||(mode==='online'&&fillIn);
+  var canRoll=!busy&&!rolling&&mine&&state.phase==='roll';
   if(rollBtn){
     var lbl='🎲 ارمي الزهر';
     if(state.win)lbl='خلصت الجولة 🎉';
-    else if(!isMyTurn())lbl='⏳ استنى دورك';
+    else if(!isMyTurn()&&!(mode==='online'&&fillIn))lbl='⏳ استنى دورك';
+    else if(!isMyTurn())lbl='🎲 ارمي بدله';
     else if(state.phase==='move')lbl='👆 اختار قطعة';
     rollBtn.textContent=lbl;rollBtn.disabled=!canRoll;
   }
   if(!rolling)renderDie(state.die||0);
   // movable pieces
   var can=null;
-  if(!busy&&isMyTurn()&&state.phase==='move'&&!state.win)can=legal(state,state.turn,state.die);
+  if(!busy&&mine&&state.phase==='move'&&!state.win)can=legal(state,state.turn,state.die);
   PLAY.forEach(function(c){for(var i=0;i<4;i++){
     var el=pieceEl(c,i);if(!el)return;
     var ok=false,fromYard=false;
@@ -372,12 +390,13 @@ function render(){
   }});
   var yardCan=false;
   if(can)for(var q=0;q<can.length;q++)if(can[q].from===-1)yardCan=true;
-  if(state.phase==='move'&&isMyTurn()&&!state.win)flash(yardCan?'طلعلك ٦! 🎉 دوس على القطعة اللي في البيت عشان تنزل':'دوس على القطعة اللي عايز تحركها (فيها نور)');
+  if(state.phase==='move'&&mine&&!state.win)flash(yardCan?'طلعلك ٦! 🎉 دوس على القطعة اللي في البيت عشان تنزل':'دوس على القطعة اللي عايز تحركها (فيها نور)');
   else if(!state.win&&!isMyTurn())flash(mode==='solo'?'الموبايل بيلعب…':'مستنيين دور '+nmOf(state.turn));
   else if(!state.win)flash('ارمي الزهر عشان تعرف تتحرك كام');
 }
 
 /* ---------- animation ---------- */
+function tf(x,y,s){return 'translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) scale('+s+')'}
 function hopTo(el,fromXY,toXY,ms,cb){
   var t0=null;
   function fr(ts){
@@ -393,39 +412,82 @@ function hopTo(el,fromXY,toXY,ms,cb){
   }
   requestAnimationFrame(fr);
 }
+function renderBusy(){
+  var rollBtn=$('ldRoll');
+  if(rollBtn){rollBtn.disabled=true;rollBtn.textContent='🐎 بيتحرك…'}
+  var st=$('ldStatus');
+  if(st){st.className='ld-status';st.innerHTML=statusHtml()}
+  PLAY.forEach(function(c){for(var i=0;i<4;i++){var el=pieceEl(c,i);if(el){el.classList.remove('can');el.classList.remove('yrd')}}});
+}
+var animObj=null,animWrap=null;
+function stopAnim(){
+  if(animObj){try{animObj.cancel()}catch(e){}animObj=null}
+  if(animWrap){animWrap.classList.remove('ld-busy');animWrap=null}
+}
 function animatePiece(c,i,fromP,toP,cb){
   var el=pieceEl(c,i);
-  var seq=[],k=0;
+  var seq=[],q,p;
   if(fromP===-1)seq=[0];
-  else for(var p=fromP+1;p<=toP;p++)seq.push(p);
+  else for(p=fromP+1;p<=toP;p++)seq.push(p);
   if(!el||!seq.length){cb&&cb();return}
-  busy=true;busyAt=Date.now();render();
+  busy=true;busyAt=Date.now();renderBusy();
   var pts=[(fromP===-1)?yardC(c,i):centerOf(c,i,fromP)];
-  for(var q=0;q<seq.length;q++)pts.push(centerOf(c,i,seq[q]));
-  var segMs=(seq.length>1)?112:150, total=segMs*seq.length;
-  var t0=null,lastSeg=-1,done=false;
+  for(q=0;q<seq.length;q++)pts.push(centerOf(c,i,seq[q]));
+  var n=seq.length,per=Math.max(78,Math.min(118,Math.round(460/n))),dur=per*n;
+  var kf=[{offset:0,transform:tf(pts[0][0],pts[0][1],1)}];
+  for(q=1;q<=n;q++){
+    var A=pts[q-1],B=pts[q];
+    kf.push({offset:(q-.5)/n,transform:tf((A[0]+B[0])/2,(A[1]+B[1])/2-9,1.14)});
+    kf.push({offset:q/n,transform:tf(B[0],B[1],1)});
+  }
+  var done=false;
   function finish(){
     if(done)return;done=true;
+    stopAnim();
     disp[c][i]=seq[seq.length-1];
-    busy=false;layoutAll();render();sfxLand();cb&&cb();
+    busy=false;
+    try{el.style.transform=''}catch(e){}
+    layoutAll();render();sfxLand();cb&&cb();
   }
-  setTimeout(finish,total+520);
-  function fr(ts){
+  animWrap=$('ldSvg');
+  if(animWrap)animWrap.classList.add('ld-busy');
+  function rafAnim(){
+    var t0=null;
+    var fr=function(ts){
+      if(done)return;
+      if(t0===null)t0=ts;
+      var pr=Math.min(1,(ts-t0)/dur),f=pr*n,seg=Math.min(n-1,Math.floor(f)),lt=f-seg;
+      var a2=pts[seg],b2=pts[seg+1];
+      el.style.transform=tf(a2[0]+(b2[0]-a2[0])*lt,a2[1]+(b2[1]-a2[1])*lt-Math.sin(Math.PI*lt)*9,1+Math.sin(Math.PI*lt)*.14);
+      if(pr<1)requestAnimationFrame(fr);else finish();
+    };
+    requestAnimationFrame(fr);
+  }
+  if(el.animate){
+    try{
+      animObj=el.animate(kf,{duration:dur,easing:'linear'});
+      animObj.onfinish=finish;
+      animObj.oncancel=function(){if(animWrap)animWrap.classList.remove('ld-busy')};
+      requestAnimationFrame(function(){
+        if(done)return;
+        var m='';
+        try{m=getComputedStyle(el).transform||''}catch(e){}
+        if(!m||m==='none'){try{animObj.cancel()}catch(e){}animObj=null;rafAnim()}
+      });
+    }catch(e){animObj=null;rafAnim()}
+  }else{
+    rafAnim();
+  }
+  /* step sounds only: no DOM work in this ticker */
+  var st=performance.now(),si=0;
+  var tk=function(){
     if(done)return;
-    if(t0===null)t0=ts;
-    var prog=Math.min(1,(ts-t0)/total);
-    var f=prog*seq.length, seg=Math.min(seq.length-1,Math.floor(f)), lt=f-seg;
-    var e=lt<0.5?2*lt*lt:1-Math.pow(-2*lt+2,2)/2;
-    var A=pts[seg],B=pts[seg+1];
-    var x=A[0]+(B[0]-A[0])*e, y=A[1]+(B[1]-A[1])*e;
-    var lift=Math.sin(Math.PI*lt)*7.5;
-    var sc=1.1+Math.sin(Math.PI*lt)*.16;
-    el.setAttribute('transform','translate('+x.toFixed(1)+','+(y-lift).toFixed(1)+') scale('+sc.toFixed(3)+')');
-    if(seg!==lastSeg){lastSeg=seg;sfxStep()}
-    if(prog<1){requestAnimationFrame(fr);return}
-    finish();
-  }
-  requestAnimationFrame(fr);
+    var el2=performance.now()-st;
+    while(si<n&&el2>=(si+1)*per){si++;sfxStep()}
+    requestAnimationFrame(tk);
+  };
+  requestAnimationFrame(tk);
+  setTimeout(finish,dur+450);
 }
 
 function syncState(s,snap){
@@ -459,24 +521,24 @@ function syncState(s,snap){
 /* ---------- actions ---------- */
 function doRoll(){
   if(!state||state.win||busy||rolling||state.phase!=='roll')return;
-  if(mode==='solo'&&state.turn!==myColor)return;
-  if(mode!=='solo'&&state.turn!==myColor)return;
+  if(state.turn!==myColor&&!(mode==='online'&&fillIn))return;
+  sfxDice();
   var c=state.turn,d=1+Math.floor(Math.random()*6);
   state.die=d;
   if(d===6)state.six=(state.six||0)+1;else state.six=0;
   var forfeit=(d===6&&state.six>=3);
   var mv=forfeit?[]:legal(state,c,d);
   state.phase=mv.length?'move':'roll';
-  rolling=true;rollAt=Date.now();sfxDice();
+  rolling=true;rollAt=Date.now();
   var el=$('ldDie');if(el)el.classList.add('rolling');
   renderDie(d,true);
   setTimeout(function(){
     rolling=false;
     if(el)el.classList.remove('rolling');
     render();publish();
-    if(forfeit){flash('تلات ستات ورا بعض! الدور عدّى 🎲');setTimeout(pass,700);return}
-    if(!mv.length){flash('مفيش حركة ممكنة، الدور عدّى 😅');setTimeout(pass,700);return}
-    if(mv.length===1&&!(mode==='solo'&&c!==myColor)){setTimeout(function(){doMove(mv[0].i)},380)}
+    if(forfeit){flash('تلات ستات ورا بعض! الدور عدّى 🎲');later(pass,700);return}
+    if(!mv.length){flash('مفيش حركة ممكنة، الدور عدّى 😅');later(pass,700);return}
+    if(mv.length===1&&!(mode==='solo'&&c!==myColor)){later(function(){doMove(mv[0].i)},380)}
   },640);
   render();
 }
@@ -484,12 +546,12 @@ function pass(){
   if(!state||state.win)return;
   nextTurn(state);state.n++;
   publish();render();
-  if(mode==='solo'&&state.turn===aiColor)setTimeout(aiTurn,380);
+  if(mode==='solo'&&state.turn===aiColor)later(aiTurn,380);
 }
 function doMove(i,auto){
   if(!state||state.win||busy)return;
   var c=state.turn;
-  if(c!==myColor&&!(mode==='solo'&&auto&&c===aiColor))return;
+  if(c!==myColor&&!(mode==='solo'&&auto&&c===aiColor)&&!(mode==='online'&&fillIn))return;
   var mv=null,list=legal(state,c,state.die);
   for(var k=0;k<list.length;k++)if(list[k].i===i)mv=list[k];
   if(!mv)return;
@@ -505,11 +567,11 @@ function doMove(i,auto){
     var extra=(state.die===6)||cap.length>0||toHome;
     if(extra){
       state.die=0;state.phase='roll';state.n++;publish();render();
-      if(mode==='solo'&&state.turn===aiColor)setTimeout(aiTurn,350);
+      if(mode==='solo'&&state.turn===aiColor)later(aiTurn,350);
       return;
     }
     nextTurn(state);state.n++;publish();render();
-    if(mode==='solo'&&state.turn===aiColor)setTimeout(aiTurn,380);
+    if(mode==='solo'&&state.turn===aiColor)later(aiTurn,380);
   });
   if(cap.length){flash('أكلت قطعة! 💥');sfxCap()}
   else if(toHome){flash('وصلت البيت 🏠');sfxHome()}
@@ -532,11 +594,15 @@ function aiWatch(){
   }
   if(state.phase==='roll'||state.phase==='move'){aiTurn();return}
 }
+function showTake(on){
+  var r=$('ldTakeRow');if(r)r.style.display=on?'':'none';
+}
 function peerWatch(){
-  if(mode!=='online'||!state||state.win){peerStall=0;return}
-  if(state.turn===myColor||busy||rolling){peerStall=0;return}
+  if(mode!=='online'||!state||state.win){peerStall=0;showTake(false);return}
+  if(state.turn===myColor||busy||rolling){peerStall=0;showTake(false);return}
   peerStall+=1000;
-  if(peerStall===16000)flash('الخصم لسه بيفكر… استنى شوية أو اخرج واعمل جولة جديدة','ldHint');
+  if(peerStall===12000)flash('الخصم لسه بيفكر… لو ساب الدور دوس «كمّل الدور بدله»','ldHint');
+  if(peerStall>=16000)showTake(true);
 }
 setInterval(aiWatch,700);
 setInterval(peerWatch,1000);
@@ -558,9 +624,9 @@ function aiTurn(){
     setTimeout(function(){
       rolling=false;if(el)el.classList.remove('rolling');
       render();publish();
-      if(forfeit){flash('الموبايل رمى تلات ستات، الدور عدّى');setTimeout(pass,450);return}
-      if(!mv.length){flash('الموبايل مفيش عنده حركة');setTimeout(pass,450);return}
-      setTimeout(function(){aiMove(mv)},180);
+      if(forfeit){flash('الموبايل رمى تلات ستات، الدور عدّى');later(pass,450);return}
+      if(!mv.length){flash('الموبايل مفيش عنده حركة');later(pass,450);return}
+      later(function(){aiMove(mv)},180);
     },400);
     render();
   },120);
@@ -721,7 +787,7 @@ function onMessage(t,payload){
       if(host&&state)publish();
       return;
     }
-    if(d.t==='st'&&d.st)syncState(d.st,false);
+    if(d.t==='st'&&d.st){fillIn=false;showTake(false);syncState(d.st,false)}
   });
 }
 function peerJoined(){flash('الخصم دخل اللعبة 🎉','ldHint')}
@@ -771,7 +837,7 @@ function enterGame(){
   layoutAll();render();renderPeer();
 }
 function startCreate(){
-  mode='online';host=true;
+  gid++;stopAnim();fillIn=false;showTake(false);mode='online';host=true;
   myMark=who;
   var free=COLS.filter(function(c){return c!==pickColor})[0];
   setCols(myMark==='X'?pickColor:free,myMark==='X'?free:pickColor);
@@ -788,6 +854,7 @@ function startCreate(){
   }).catch(function(e){window.__lderr=String(e&&e.stack||e);msg('حصلت مشكلة في تشفير الغرفة، جرب تاني')});
 }
 function startJoin(sec){
+  gid++;stopAnim();fillIn=false;showTake(false);
   sec=String(sec||'').trim();
   if(sec.length<8){msg('اللينك أو الكود مش مظبوط');return}
   mode='online';host=false;
@@ -820,7 +887,7 @@ function startJoin(sec){
   }).catch(function(){msg('الكود مش مفهوم، جرب تاني')});
 }
 function startSolo(l){
-  mode='solo';lvl=l||'easy';
+  gid++;stopAnim();fillIn=false;showTake(false);mode='solo';lvl=l||'easy';
   myMark=(who==='O')?'O':'X';
   var free=COLS.filter(function(c){return c!==pickColor})[0];
   setCols(myMark==='X'?pickColor:free,myMark==='X'?free:pickColor);
@@ -830,7 +897,7 @@ function startSolo(l){
   if(state.turn===aiColor)setTimeout(aiTurn,380);
 }
 function leaveRoom(){
-  leaveNet();forget();
+  gid++;stopAnim();leaveNet();forget();
   state=null;
   resetDisp();layoutAll();
   showOnly('ldMenu');refreshResume();msg('');
@@ -842,6 +909,7 @@ function refreshResume(){
   else b.style.display='none';
 }
 function openOv(){
+  try{sfxPrime()}catch(e){}
   var ov=$('ldOv');if(!ov)return;
   refreshResume();msg('');
   if(!state)showOnly('ldMenu');
@@ -885,12 +953,13 @@ function closeOv(){
 }
 function ldAgain(){
   if(!state)return;
+  gid++;stopAnim();
   round=(state.round||1)+1;
   var sc=state.sc||{X:0,O:0};
   state=newGame(sc,round);resetDisp();
   PLAY.forEach(function(c){for(var i=0;i<4;i++)disp[c][i]=-1});
   layoutAll();publish();render();
-  if(mode==='solo'&&state.turn===aiColor)setTimeout(aiTurn,380);
+  if(mode==='solo'&&state.turn===aiColor)later(aiTurn,380);
 }
 
 /* ---------- wiring ---------- */
@@ -919,6 +988,7 @@ function bind(){
       case 'ldHard':startSolo('hard');break;
       case 'ldRoll':doRoll();break;
       case 'ldDie':doRoll();break;
+      case 'ldTakeOver':fillIn=true;showTake(false);flash('كمّل الدور بدله 🎮');render();break;
       case 'ldAgain':ldAgain();break;
       case 'ldLeave':if(mode==='solo'){leaveRoom()}else{leaveRoom();forget()}break;
       case 'ldCopyLink':copyInvite();break;
@@ -992,16 +1062,16 @@ if(location.search.indexOf('lddebug')>=0){
     solo:function(l){startSolo(l||'easy')},
     set:function(s){mode=s.__mode||mode||'solo';myMark=who;myColor=cols[who];state=s;delete state.__mode;PLAY.forEach(function(c){for(var i=0;i<4;i++)disp[c][i]=s.pc[c][i]});layoutAll();render()},
     roll:doRoll,move:doMove,ai:aiTurn,code:function(){return code},secret:function(){return secret},url:function(){return inviteUrl()},
-    celebrate:function(){celebrate()}
+    celebrate:function(){celebrate()},xy:function(c,p,i){return centerOf(c,i===undefined?0:i,p)},my:function(){return myColor},disp:function(){return disp},busy:function(){return busy},pool:function(){return sfxPool}
   };
 }
-var sfxUnlocked=false;
+var sfxUnlocked=false,sfxWarm=false;
 function firstGesture(e){
+  if(!sfxWarm){sfxWarm=true;try{sfxPrime()}catch(err){}}
   if(sfxUnlocked)return;
   var t=e&&e.target;
   if(t&&t.closest&&t.closest('#ldPick'))return;   /* picking a colour stays silent */
   sfxUnlocked=true;
-  try{sfxUnlock()}catch(err){}
 }
 ['pointerdown','touchstart','click','keydown'].forEach(function(ev){
   document.addEventListener(ev,firstGesture,{capture:true,passive:true});
