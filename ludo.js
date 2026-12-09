@@ -181,7 +181,7 @@ var HTML=
 +'</div>';
 
 /* ---------- state ---------- */
-var state=null, disp={R:[-1,-1,-1,-1],G:[-1,-1,-1,-1]}, busy=false, rolling=false;
+var state=null, disp={R:[-1,-1,-1,-1],G:[-1,-1,-1,-1]}, busy=false, rolling=false, busyAt=0, rollAt=0;
 var mode='menu', lvl='easy', myMark='X', myColor='R', round=1, animId=0;
 
 function newGame(sc,r){
@@ -392,12 +392,19 @@ function animatePiece(c,i,fromP,toP,cb){
   if(fromP===-1)seq=[0];
   else for(var p=fromP+1;p<=toP;p++)seq.push(p);
   if(!el||!seq.length){cb&&cb();return}
-  busy=true;render();
+  busy=true;busyAt=Date.now();render();
   var pts=[(fromP===-1)?yardC(c,i):centerOf(c,i,fromP)];
   for(var q=0;q<seq.length;q++)pts.push(centerOf(c,i,seq[q]));
   var segMs=(seq.length>1)?112:150, total=segMs*seq.length;
-  var t0=null,lastSeg=-1;
+  var t0=null,lastSeg=-1,done=false;
+  function finish(){
+    if(done)return;done=true;
+    disp[c][i]=seq[seq.length-1];
+    busy=false;layoutAll();render();sfxLand();cb&&cb();
+  }
+  setTimeout(finish,total+520);
   function fr(ts){
+    if(done)return;
     if(t0===null)t0=ts;
     var prog=Math.min(1,(ts-t0)/total);
     var f=prog*seq.length, seg=Math.min(seq.length-1,Math.floor(f)), lt=f-seg;
@@ -409,8 +416,7 @@ function animatePiece(c,i,fromP,toP,cb){
     el.setAttribute('transform','translate('+x.toFixed(1)+','+(y-lift).toFixed(1)+') scale('+sc.toFixed(3)+')');
     if(seg!==lastSeg){lastSeg=seg;sfxStep()}
     if(prog<1){requestAnimationFrame(fr);return}
-    disp[c][i]=seq[seq.length-1];
-    busy=false;layoutAll();render();sfxLand();cb&&cb();
+    finish();
   }
   requestAnimationFrame(fr);
 }
@@ -453,7 +459,7 @@ function doRoll(){
   var forfeit=(d===6&&state.six>=3);
   var mv=forfeit?[]:legal(state,c,d);
   state.phase=mv.length?'move':'roll';
-  rolling=true;sfxDice();
+  rolling=true;rollAt=Date.now();sfxDice();
   var el=$('ldDie');if(el)el.classList.add('rolling');
   renderDie(d,true);
   setTimeout(function(){
@@ -537,7 +543,7 @@ function aiTurn(){
     var forfeit=(d===6&&state.six>=3);
     var mv=forfeit?[]:legal(state,'G',d);
     state.phase=mv.length?'move':'roll';
-    rolling=true;
+    rolling=true;rollAt=Date.now();
     var el=$('ldDie');if(el)el.classList.add('rolling');
     renderDie(d,true,380);
     setTimeout(function(){
@@ -875,6 +881,24 @@ function bind(){
   var ov=$('ldOv');
   if(ov)ov.addEventListener('close',function(){if(mode==='solo'){mode='menu';state=null;showOnly('ldMenu')}});
   setInterval(function(){if(code)renderPeer()},5000);
+  document.addEventListener('pointerdown',function(){
+    var now=Date.now();
+    if(busy&&now-busyAt>1200){
+      busy=false;
+      if(state&&state.pc)PLAY.forEach(function(c){for(var i=0;i<4;i++)disp[c][i]=state.pc[c][i]});
+      layoutAll();render();
+    }
+    if(rolling&&now-rollAt>1500){rolling=false;render()}
+  },true);
+  setInterval(function(){
+    var now=Date.now();
+    if(rolling&&now-rollAt>1800){rolling=false;var el=$('ldDie');if(el)el.classList.remove('rolling');render()}
+    if(busy&&now-busyAt>1900){
+      busy=false;
+      if(state&&state.pc)PLAY.forEach(function(c){for(var i=0;i<4;i++)disp[c][i]=state.pc[c][i]});
+      layoutAll();render();
+    }
+  },700);
 }
 function boot(){
   var d=document.createElement('dialog');
