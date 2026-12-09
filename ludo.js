@@ -59,7 +59,7 @@ function star(cx,cy,r,fill,extra){
   for(i=0;i<10;i++){a=-Math.PI/2+i*Math.PI/5;var rr=(i%2?r*.44:r);pts.push((cx+Math.cos(a)*rr).toFixed(1)+','+(cy+Math.sin(a)*rr).toFixed(1))}
   return '<polygon points="'+pts.join(' ')+'" fill="'+fill+'" '+(extra||'')+'/>';
 }
-function boardSvg(){
+function boardDefs(){
   var s='<defs>';
   s+='<linearGradient id="ldWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a5344"/><stop offset=".3" stop-color="#7c6453"/><stop offset=".58" stop-color="#5f4a3d"/><stop offset="1" stop-color="#3b2d25"/></linearGradient>';
   s+='<pattern id="ldGrain" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(9)"><path d="M0 8 Q17 4 34 9" stroke="rgba(0,0,0,.16)" stroke-width="1.3" fill="none"/><path d="M0 19 Q17 15 34 20" stroke="rgba(255,240,210,.07)" stroke-width="1.1" fill="none"/><path d="M0 28 Q17 24 34 29" stroke="rgba(0,0,0,.11)" stroke-width="1" fill="none"/></pattern>';
@@ -75,6 +75,10 @@ function boardSvg(){
      +'<radialGradient id="ldBase'+c+'" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="'+k.main+'"/><stop offset="1" stop-color="'+k.dark+'"/></radialGradient>';
   });
   s+='</defs>';
+  return s;
+}
+function boardSvg(){
+  var s=boardDefs();
   s+=rect(-20,-20,680,680,30,'url(#ldWood)');
   s+=rect(-20,-20,680,680,30,'url(#ldGrain)');
   s+=rect(-20,-20,680,680,30,'none','stroke="rgba(255,235,200,.22)" stroke-width="2"');
@@ -130,14 +134,13 @@ function boardSvg(){
   s+=rect(-4,-4,648,648,18,'url(#ldVig)');
   return s;
 }
-function pieceSvg(c,i){
+function pieceHtml(c,i){
   var k=CLR[c];
-  return '<g class="ld-pc" data-c="'+c+'" data-i="'+i+'">'
-   +'<circle class="ld-halo" r="29" fill="url(#ldHalo)"/>'
+  return '<div class="ld-pc" data-c="'+c+'" data-i="'+i+'">'
+   +'<i class="ld-glow"></i>'
+   +'<svg class="ld-pcs" viewBox="-30 -46 60 66" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">'
    +'<path class="ld-upb" d="M0,-42 L14,-27 M0,-42 L-14,-27" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>'
    +'<path class="ld-up" d="M0,-42 L14,-27 M0,-42 L-14,-27" fill="none" stroke="#c0102e" stroke-width="5.5" stroke-linecap="round"/>'
-   +'<circle class="ld-ring" r="21" fill="none" stroke="#ffc93c" stroke-width="3.4"/>'
-   +'<circle class="ld-ring2" r="26" fill="none" stroke="#ffc93c" stroke-width="6" opacity=".18"/>'
    +'<g transform="translate(0,-1.5) scale(1.2)">'
    +'<ellipse cx="0" cy="13.2" rx="12.6" ry="3.6" fill="rgba(25,10,0,.30)"/>'
    +'<ellipse cx="0" cy="10.6" rx="11.6" ry="4.1" fill="url(#ldBase'+c+')" stroke="'+k.dark+'" stroke-width=".9"/>'
@@ -146,7 +149,7 @@ function pieceSvg(c,i){
    +'<circle cx="0" cy="-15.4" r="8.4" fill="url(#ldPc'+c+')" stroke="'+k.dark+'" stroke-width="1"/>'
    +'<ellipse cx="-3" cy="-18.4" rx="3.4" ry="2.4" fill="#ffffff" opacity=".9"/>'
    +'<ellipse cx="-5.4" cy="-16" rx="1.4" ry="1.05" fill="#ffffff" opacity=".55"/>'
-   +'</g></g>';
+   +'</g></svg></div>';
 }
 
 /* ---------- dialog markup ---------- */
@@ -184,7 +187,8 @@ var HTML=
   +'</div>'
   +'<div class="ld-status" id="ldStatus" aria-live="polite"></div>'
   +'<div class="ld-hud" id="ldHud"></div>'
-  +'<div class="ld-wrap" id="ldWrap"><svg id="ldSvg" viewBox="-20 -20 680 680" role="img" aria-label="لوحة لودو"><g id="ldBoardG"></g><g id="ldPieces"></g><g id="ldFx"></g></svg></div>'
+  +'<div class="ld-wrap" id="ldWrap"><img class="ld-board" id="ldBoardImg" alt="لوحة لودو" decoding="sync"><div class="ld-layer" id="ldLayer"></div></div>'
++'<svg id="ldDefs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"></svg>'
   +'<div class="ld-dock"><div class="ld-die" id="ldDie" role="button" aria-label="الزهر"><div class="ld-cube" id="ldCube"></div></div><button class="ld-btn pri" id="ldRoll" type="button" style="flex:1;margin:0">🎲 ارمي الزهر</button></div>'
   +'<div class="ld-hint" id="ldHint"></div>'
   +'<div class="ld-row" id="ldTakeRow" style="display:none;margin-top:8px"><button class="ld-btn pri" id="ldTakeOver" type="button" style="margin:0">🎮 كمّل الدور بدله</button></div>'
@@ -306,7 +310,16 @@ function sfxLose(){playSfx('lose',0.85)}
 
 /* ---------- rendering ---------- */
 var PIPS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-function pieceEl(c,i){return document.querySelector('#ldPieces [data-c="'+c+'"][data-i="'+i+'"]')}
+function pieceEl(c,i){return document.querySelector('#ldLayer [data-c="'+c+'"][data-i="'+i+'"]')}
+/* board is a static image 680x680 user units; pieces are HTML layers positioned in px */
+var U=0;
+function measure(){
+  var w=$('ldWrap');if(!w)return;
+  var r=w.getBoundingClientRect(),size=Math.min(r.width,r.height);
+  if(size>10)U=size/680;
+  var L=$('ldLayer');if(L&&U)L.style.setProperty('--u',U.toFixed(5));
+}
+function px(u){if(!U)measure();return (u+20)*U}
 function layoutAll(){
   var groups={},k;
   PLAY.forEach(function(c){for(var i=0;i<4;i++){k=keyOf(c,i,disp[c][i]);(groups[k]=groups[k]||[]).push([c,i])}});
@@ -317,7 +330,7 @@ function layoutAll(){
     for(var j=0;j<n;j++)if(g[j][0]===c&&g[j][1]===i)idx=j;
     if(n>1){sc=.72;dx=(idx-(n-1)/2)*15}
     if(p===56)sc=.48;
-    el.setAttribute('transform','translate('+(xy[0]+dx).toFixed(1)+','+xy[1].toFixed(1)+') scale('+sc+')');
+    el.style.transform='translate3d('+px(xy[0]+dx).toFixed(1)+'px,'+px(xy[1]).toFixed(1)+'px,0) scale('+sc+')';
   }});
 }
 function place(c,i,p){disp[c][i]=p;layoutAll()}
@@ -410,7 +423,7 @@ function render(){
 }
 
 /* ---------- animation ---------- */
-function tf(x,y,s){return 'translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) scale('+s+')'}
+function tf(x,y,s){return 'translate3d('+px(x).toFixed(1)+'px,'+px(y).toFixed(1)+'px,0) scale('+s+')'}
 function hopTo(el,fromXY,toXY,ms,cb){
   var t0=null;
   function fr(ts){
@@ -431,7 +444,7 @@ function renderBusy(){
   if(rollBtn&&!rollBtn.disabled){rollBtn.disabled=true;rollBtn.textContent='🐎 بيتحرك…'}
   var st=$('ldStatus');
   if(st){var h=statusHtml();if(st.innerHTML!==h)st.innerHTML=h;if(st.className!=='ld-status')st.className='ld-status'}
-  var lit=document.querySelectorAll('#ldPieces .ld-pc.can,#ldPieces .ld-pc.yrd');
+  var lit=document.querySelectorAll('#ldLayer .ld-pc.can,#ldLayer .ld-pc.yrd');
   for(var i=0;i<lit.length;i++){lit[i].classList.remove('can');lit[i].classList.remove('yrd')}
 }
 var animObj=null,animWrap=null;
@@ -493,7 +506,7 @@ function animatePiece(c,i,fromP,toP,cb){
     try{el.style.transform=''}catch(e){}
     layoutAll();render();sfxLand();cb&&cb();
   }
-  animWrap=$('ldSvg');
+  animWrap=$('ldWrap');
   if(animWrap)animWrap.classList.add('ld-busy');
   function rafAnim(){
     var t0=null;
@@ -955,6 +968,7 @@ function openOv(){
   refreshResume();msg('');
   if(!state)showOnly('ldMenu');
   if(!ov.open){try{ov.showModal()}catch(e){ov.setAttribute('open','')}}
+  requestAnimationFrame(function(){measure();if(!busy)layoutAll()});
   if(code&&mode==='online'){fillInvite();ensureClient(function(){subscribeRoom();ping()})}
 }
 function secretFromInput(v){
@@ -1063,10 +1077,15 @@ function boot(){
   d.className='dn-ov';d.id='ldOv';d.setAttribute('aria-label','لعبة لودو');
   d.innerHTML=HTML;
   document.body.appendChild(d);
-  $('ldBoardG').innerHTML=boardSvg();
+  var defs=$('ldDefs');if(defs)defs.innerHTML=boardDefs();
+  var bi=$('ldBoardImg');
+  if(bi)bi.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 680 680" width="680" height="680">'+boardSvg()+'</svg>');
   var pcs='';
-  COLS.forEach(function(c){for(var i=0;i<4;i++)pcs+=pieceSvg(c,i)});
-  $('ldPieces').innerHTML=pcs;
+  COLS.forEach(function(c){for(var i=0;i<4;i++)pcs+=pieceHtml(c,i)});
+  var lay=$('ldLayer');if(lay)lay.innerHTML=pcs;
+  measure();layoutAll();
+  window.addEventListener('resize',function(){measure();if(!busy)layoutAll()});
+  if(window.ResizeObserver){try{new ResizeObserver(function(){measure();if(!busy)layoutAll()}).observe($('ldWrap'))}catch(e){}}
   var cube=$('ldCube');
   if(cube){
     var fh='';
