@@ -150,14 +150,14 @@ Error generating stack: `+i.message+`
       <div class="pnoise"></div>
     </div>
     <div class="hearts" id="hearts" aria-hidden="true"></div>
+    <div class="deco" aria-hidden="true"><div class="orn"><i></i><b dir="ltr">My soulmate🫂❤️</b><i></i></div></div>
     <div class="pwrap">
       <div class="phead">
-        <div class="pring"><p class="peyebrow">My soulmate</p></div>
         <span class="pill" id="homePill">✨ ♥️ 12:12 🕛</span>
       </div>
       <div class="pstage" id="pstage">
         <div class="phalo" id="phalo" aria-hidden="true"></div>
-        <div class="pletters" aria-hidden="true"><span>N</span><span>E</span></div>
+        <div class="pletters" aria-hidden="true"><span>N</span><span class="phl">❤️</span><span>E</span></div>
         <canvas id="pfield" aria-hidden="true"></canvas>
         <div class="pword" id="pword" aria-hidden="true">بحبك</div>
       </div>
@@ -3297,29 +3297,10 @@ var n=0,iv=setInterval(function(){
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.55'/></svg>")}
 #hero .pwrap{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
   padding:18px 16px 16px;max-width:460px;margin:0 auto}
-#hero .phead{display:flex;flex-direction:column;align-items:center;flex:none}
-@property --pRingA{syntax:'<angle>';inherits:false;initial-value:0deg}
-#hero .pring{position:relative;display:inline-block;padding:7px 20px;border-radius:999px;
-  box-shadow:inset 0 0 0 1px rgba(246,193,119,.16)}
-#hero .pring:before{content:"";position:absolute;inset:0;border-radius:999px;padding:1px;pointer-events:none;
-  background:conic-gradient(from var(--ringA),
-    rgba(246,193,119,0) 0deg, rgba(246,193,119,.95) 34deg, rgba(255,158,195,.95) 78deg,
-    rgba(154,91,255,.55) 120deg, rgba(246,193,119,0) 190deg, rgba(246,193,119,0) 360deg);
-  -webkit-mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);
-  -webkit-mask-composite:xor;mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);
-  mask-composite:exclude;animation:ringSpin 7s linear infinite;opacity:1}
-#hero .pring:after{content:"";position:absolute;inset:-4px;border-radius:999px;pointer-events:none;opacity:.5;
-  background:radial-gradient(60% 120% at 50% 50%,rgba(246,193,119,.16),rgba(255,111,165,.08) 55%,transparent 75%)}
-@keyframes pringSpin{to{--ringA:360deg}}
-#hero .peyebrow{direction:ltr;margin:0;font:italic 600 21px/1 "Playfair Display",Georgia,serif;letter-spacing:.01em;
-  background:linear-gradient(96deg,#ffe6c9,#f6c177 45%,#ff9ec3 78%,#ffe6c9);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 0 16px rgba(246,193,119,.35))}
-#hero .pgreet{margin:11px 0 0;padding:7px 16px;border-radius:999px;font-weight:700;font-size:13.5px;color:#fff;
-  border:1px solid rgba(255,158,195,.45);
-  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-  box-shadow:0 8px 22px rgba(10,4,30,.45),inset 0 1px 0 rgba(255,255,255,.16)}
+#hero .phead{display:flex;flex-direction:column;align-items:center;flex:none;padding-top:19vh}
+#hero .deco{position:absolute;top:11%;left:0;right:0;z-index:1;text-align:center;font-family:Cairo,SiteEmoji,sans-serif;font-weight:700;font-size:clamp(3.4rem,17vw,5.2rem);line-height:.95;color:#ffffff26;text-shadow:0 2px 0 rgba(255,255,255,.16),0 -2px 0 rgba(0,0,0,.28),0 0 34px rgba(255,255,255,.12);pointer-events:none;user-select:none;-webkit-user-select:none}
+#hero .orn{display:flex;white-space:nowrap;align-items:center;justify-content:center;gap:10px;font-size:clamp(2.8rem,15vw,4.6rem);line-height:1.2;font-weight:700;color:#ffffff5c}
+#hero .orn i{display:block;height:1px;flex:1;min-width:10px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent)}
 #hero .pstage{position:relative;flex:1 1 auto;width:100%;min-height:170px;max-height:330px;margin:8px 0}
 #hero .pstage:before{content:"";position:absolute;inset:-6% -4%;border-radius:50%;pointer-events:none;
   background:radial-gradient(closest-side,rgba(154,91,255,.20),rgba(255,111,165,.10) 45%,rgba(246,193,119,.05) 68%,transparent 80%)}
@@ -3331,12 +3312,12 @@ var n=0,iv=setInterval(function(){
   font:italic 600 52px/1 "Playfair Display",Georgia,serif}
 #hero .pmono .plt{background:linear-gradient(100deg,#ffd9a8 0%,#fff 30%,#ff9ec3 62%,#f6c177 100%);
   background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 0 20px rgba(255,111,165,.35));animation:sheen 2s .4s ease-out both}
+  filter:drop-shadow(0 0 20px rgba(255,111,165,.35));animation:psheen 2s .4s ease-out both}
 @keyframes psheen{from{background-position:120% 0}to{background-position:0 0}}
 #hero .pmono .ph{-webkit-text-fill-color:initial;color:#ff2d55;background:none;-webkit-background-clip:border-box;background-clip:border-box;
   font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif;
   font-style:normal;font-weight:400;font-size:.6em;line-height:1;display:inline-block;
-  filter:drop-shadow(0 0 12px rgba(255,60,90,.45));animation:thump 1.31s ease-in-out infinite}
+  filter:drop-shadow(0 0 12px rgba(255,60,90,.45));animation:pthump 1.31s ease-in-out infinite}
 @keyframes pthump{0%,100%{transform:scale(1)}16%{transform:scale(1.13)}34%{transform:scale(1.04)}50%{transform:scale(1.08)}}
 #hero .pline{margin:9px 0 0;font-size:12.5px;color:var(--mute);text-align:center;flex:none}
 #hero .chips{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;flex:none}
@@ -3346,25 +3327,26 @@ var n=0,iv=setInterval(function(){
 #hero .chips button:hover{background:#ff6fa524}
 #hero .chips button:active{transform:scale(.95)}
 #hero .chips button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-#hero .pletters{position:absolute;left:50%;top:50%;display:flex;gap:15px;align-items:center;pointer-events:none;
+#hero .pletters{position:absolute;left:50%;top:50%;display:flex;direction:ltr;gap:12px;align-items:center;pointer-events:none;
   opacity:0;transition:opacity .45s ease;will-change:transform,opacity;
   font:italic 600 40px/1 "Playfair Display",Georgia,serif;
   background:linear-gradient(100deg,#ffe3b3,#fff8e6 40%,#ffb6d2);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 0 14px rgba(255,158,195,.6))}
-#hero .pstage.heartMode .pletters{opacity:1;animation:letterBeat 1.31s ease-in-out infinite}
+#hero .pstage.heartMode .pletters{opacity:1;animation:pletterBeat 1.31s ease-in-out infinite}
 @keyframes pletterBeat{
   0%,100%{transform:translate(-50%,-50%) scale(1)}
   16%{transform:translate(-50%,-50%) scale(1.11)}
   34%{transform:translate(-50%,-50%) scale(1.03)}
   50%{transform:translate(-50%,-50%) scale(1.08)}
 }
+#hero .pletters .phl{-webkit-text-fill-color:initial;color:#ff2d55;background:none;-webkit-background-clip:border-box;background-clip:border-box;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif;font-style:normal;font-weight:400;font-size:.62em;line-height:1;display:inline-block;filter:drop-shadow(0 0 12px rgba(255,60,90,.45))}
 #hero .pword{position:absolute;left:50%;top:50%;pointer-events:none;opacity:0;white-space:nowrap;
   font:900 50px/1 "Cairo",sans-serif;
   background:linear-gradient(100deg,#ffd9a8,#fff 34%,#ff9ec3 68%,#f6c177);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 0 24px rgba(255,111,165,.5))}
-#hero .pstage.wordMode .pword{animation:wordIn 2.8s ease-out forwards}
+#hero .pstage.wordMode .pword{animation:pwordIn 2.8s ease-out forwards}
 @keyframes pwordIn{
   0%{opacity:0;transform:translate(-50%,-50%) scale(.82)}
   20%{opacity:.3;transform:translate(-50%,-50%) scale(.94)}
@@ -3373,13 +3355,13 @@ var n=0,iv=setInterval(function(){
 }
 #hero .pflash{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;
   background:radial-gradient(circle at 50% 40%,rgba(255,111,165,.42),rgba(255,111,165,0) 60%)}
-#hero .pflash.on{animation:flashOut .2s ease-out both}
+#hero .pflash.on{animation:pflashOut .2s ease-out both}
 @keyframes pflashOut{from{opacity:.5}to{opacity:0}}
 #hero .phalo{position:absolute;left:50%;top:50%;width:86%;height:86%;pointer-events:none;opacity:0;
   transform:translate(-50%,-50%) scale(.9);border-radius:50%;will-change:opacity,transform;
   background:radial-gradient(closest-side,rgba(255,111,165,.34),rgba(154,91,255,.16) 50%,transparent 74%);
   transition:opacity .7s ease}
-#hero .phalo.beat{opacity:.85;animation:haloPulse 1.31s ease-in-out infinite}
+#hero .phalo.beat{opacity:.85;animation:phaloPulse 1.31s ease-in-out infinite}
 @keyframes phaloPulse{
   0%,100%{transform:translate(-50%,-50%) scale(.9);opacity:.5}
   16%{transform:translate(-50%,-50%) scale(1.03);opacity:.9}
@@ -3387,7 +3369,7 @@ var n=0,iv=setInterval(function(){
   50%{transform:translate(-50%,-50%) scale(1);opacity:.82}
   70%{transform:translate(-50%,-50%) scale(.92);opacity:.55}
 }
-@media (max-height:700px){#hero .peyebrow{font-size:19px}
+@media (max-height:700px){
   #hero .pmono{font-size:44px;margin-top:10px}
   #hero .chips{margin-top:10px}
   #hero .chips button{min-height:36px;font-size:.8rem}}
@@ -3397,7 +3379,6 @@ var n=0,iv=setInterval(function(){
   #hero .pmono .ph{animation:none!important}
   #hero .phalo.beat{animation:none!important;opacity:.6}
   #hero .pstage.heartMode .pletters{animation:none!important}
-  #hero .pring:before{animation:none!important}
   #hero .pstage.wordMode .pword{animation:none!important;opacity:.4}
   #hero .pflash.on{animation:none!important;opacity:0}
   #hero .pdots b{transition:none}}
