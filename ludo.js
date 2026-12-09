@@ -11,6 +11,17 @@ var SAFE=[0,8,13,21,26,34,39,47];
 var PLAY=['R','G'];
 var LET={R:'R',G:'G',B:'B',Y:'Y'};
 var OWNER={R:'X',G:'O'};
+var COLS=['R','G','Y','B'], cols={X:'R',O:'G'}, aiColor='G', pickColor='R', joinHostCol=null;
+function otherOf(c){return (c===PLAY[0])?PLAY[1]:PLAY[0]}
+function hideInactive(){COLS.forEach(function(c){var on=PLAY.indexOf(c)>=0;for(var i=0;i<4;i++){var el=pieceEl(c,i);if(el)el.style.display=on?'':'none'}})}
+function setCols(a,b){
+  if(!a||!b||a===b)return;
+  cols={X:a,O:b};PLAY=[a,b];
+  OWNER={};OWNER[a]='X';OWNER[b]='O';
+  myColor=cols[myMark]||a;
+  aiColor=cols[myMark==='X'?'O':'X'];
+  hideInactive();
+}
 var CLR={
  R:{main:'#dd4060',dark:'#86182e',deep:'#bf2241',light:'#f7cfd7'},
  G:{main:'#4ed08a',dark:'#217d4c',deep:'#2fb16c',light:'#d3f3e2'},
@@ -145,6 +156,7 @@ var HTML=
  +'<div id="ldMenu">'
   +'<div class="ld-card"><div style="font-size:36px;line-height:1.3">🎲🐎</div>'
    +'<div class="ld-note">لودو حقيقي بأربع قطع — أول واحد يوصّل قطعه الأربعة للبيت يكسب. دوس «لعبة جديدة» وابعت اللينك اللي هيطلعلك، أو افتح لينك دعوة وصلك 💜</div></div>'
+  +'<div class="ld-pick" id="ldPick"><span class="ld-picklbl">لونك:</span><button type="button" class="ld-col" data-c="R" aria-label="أحمر"></button><button type="button" class="ld-col" data-c="G" aria-label="أخضر"></button><button type="button" class="ld-col" data-c="Y" aria-label="أصفر"></button><button type="button" class="ld-col" data-c="B" aria-label="أزرق"></button></div>'
   +'<button class="ld-btn pri" id="ldCreate" type="button">✨ لعبة جديدة</button>'
   +'<button class="ld-btn" id="ldJoinBtn" type="button">🔗 عندي لينك دعوة</button>'
   +'<button class="ld-btn" id="ldSoloM" type="button">🤖 العب لوحدك ضد الموبايل</button>'
@@ -181,14 +193,15 @@ var HTML=
 +'</div>';
 
 /* ---------- state ---------- */
-var state=null, disp={R:[-1,-1,-1,-1],G:[-1,-1,-1,-1]}, busy=false, rolling=false, busyAt=0, rollAt=0;
+var state=null, disp={R:[-1,-1,-1,-1],G:[-1,-1,-1,-1],Y:[-1,-1,-1,-1],B:[-1,-1,-1,-1]}, busy=false, rolling=false, busyAt=0, rollAt=0;
 var mode='menu', lvl='easy', myMark='X', myColor='R', round=1, animId=0;
 
 function newGame(sc,r){
-  return {v:1,n:1,turn:(r&&r%2===0)?'G':'R',die:0,phase:'roll',six:0,
-    pc:{R:[-1,-1,-1,-1],G:[-1,-1,-1,-1]},win:null,sc:sc||{X:0,O:0},round:r||1};
+  return {v:1,n:1,turn:cols.X,die:0,phase:'roll',six:0,
+    cols:{X:cols.X,O:cols.O},
+    pc:{R:[-1,-1,-1,-1],G:[-1,-1,-1,-1],Y:[-1,-1,-1,-1],B:[-1,-1,-1,-1]},win:null,sc:sc||{X:0,O:0},round:r||1};
 }
-function nmOf(c){return (mode==='solo'&&c==='G')?'الموبايل':NM[OWNER[c]]}
+function nmOf(c){return (mode==='solo'&&c===aiColor)?'الموبايل':NM[OWNER[c]]}
 
 /* ---------- engine ---------- */
 function absIdx(c,p){return (START[c]+p)%52}
@@ -208,7 +221,7 @@ function applyMove(s,c,m){
   if(m.to<=50){
     var ai=absIdx(c,m.to);
     if(SAFE.indexOf(ai)<0){
-      var oc=(c==='R')?'G':'R';
+      var oc=otherOf(c);
       for(var j=0;j<4;j++){
         var q=s.pc[oc][j];
         if(q>=0&&q<=50&&absIdx(oc,q)===ai){s.pc[oc][j]=-1;cap.push(j)}
@@ -219,7 +232,7 @@ function applyMove(s,c,m){
 }
 function homeCount(s,c){var n=0;for(var i=0;i<4;i++)if(s.pc[c][i]===56)n++;return n}
 function nextTurn(s){
-  s.turn=(s.turn==='R')?'G':'R';
+  s.turn=otherOf(s.turn);
   s.die=0;s.phase='roll';s.six=0;
 }
 function isMyTurn(){
@@ -417,6 +430,7 @@ function animatePiece(c,i,fromP,toP,cb){
 
 function syncState(s,snap){
   var prevDie=state?state.die:0,prevTurn=state?state.turn:null,prevWin=state?state.win:null;
+  if(s.cols&&s.cols.X&&s.cols.O&&s.cols.X!==s.cols.O&&(s.cols.X!==cols.X||s.cols.O!==cols.O)){setCols(s.cols.X,s.cols.O)}
   state=s;
   if(s.win&&s.win!==prevWin){
     setTimeout(function(){celebrate();if(s.win===myMark)sfxWin();else sfxLose()},(snap||busy||!mover)?60:760);
@@ -470,7 +484,7 @@ function pass(){
   if(!state||state.win)return;
   nextTurn(state);state.n++;
   publish();render();
-  if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,380);
+  if(mode==='solo'&&state.turn===aiColor)setTimeout(aiTurn,380);
 }
 function doMove(i,auto){
   if(!state||state.win||busy)return;
@@ -481,7 +495,7 @@ function doMove(i,auto){
   if(!mv)return;
   var cap=applyMove(state,c,mv);
   var toHome=(mv.to===56),finished=(homeCount(state,c)===4);
-  cap.forEach(function(j){var el=pieceEl((c==='R'?'G':'R'),j);if(el){el.classList.add('back');setTimeout(function(){el.classList.remove('back')},450)}});
+  cap.forEach(function(j){var el=pieceEl(otherOf(c),j);if(el){el.classList.add('back');setTimeout(function(){el.classList.remove('back')},450)}});
   animatePiece(c,i,mv.from,mv.to,function(){
     if(finished){
       state.win=OWNER[c];state.phase='done';state.die=0;
@@ -491,11 +505,11 @@ function doMove(i,auto){
     var extra=(state.die===6)||cap.length>0||toHome;
     if(extra){
       state.die=0;state.phase='roll';state.n++;publish();render();
-      if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,350);
+      if(mode==='solo'&&state.turn===aiColor)setTimeout(aiTurn,350);
       return;
     }
     nextTurn(state);state.n++;publish();render();
-    if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,380);
+    if(mode==='solo'&&state.turn===aiColor)setTimeout(aiTurn,380);
   });
   if(cap.length){flash('أكلت قطعة! 💥');sfxCap()}
   else if(toHome){flash('وصلت البيت 🏠');sfxHome()}
@@ -505,14 +519,14 @@ function doMove(i,auto){
 /* ---------- safety watchdogs (never wait forever) ---------- */
 var wSeenN=-1,wTick=0,peerStall=0;
 function aiWatch(){
-  if(mode!=='solo'||!state||state.win||state.turn!=='G'){wSeenN=-1;wTick=0;return}
+  if(mode!=='solo'||!state||state.win||state.turn!==aiColor){wSeenN=-1;wTick=0;return}
   var now=Date.now();
   if(state.n!==wSeenN){wSeenN=state.n;wTick=now;return}
   if(busy||rolling)return;
   if(now-wTick<2200)return;
   wTick=now;
   if(state.phase==='move'){
-    var mv=legal(state,'G',state.die);
+    var mv=legal(state,aiColor,state.die);
     if(mv.length){doMove(mv[0].i,true);return}
   }
   if(state.phase==='roll'||state.phase==='move'){aiTurn();return}
@@ -528,14 +542,14 @@ setInterval(peerWatch,1000);
 /* ---------- solo AI ---------- */
 function aiTurn(){
   if(mode!=='solo'||!state||state.win)return;
-  if(state.turn!=='G')return;
+  if(state.turn!==aiColor)return;
   setTimeout(function(){
-    if(!state||state.win||state.turn!=='G')return;
+    if(!state||state.win||state.turn!==aiColor)return;
     var d=1+Math.floor(Math.random()*6);
     state.die=d;
     if(d===6)state.six=(state.six||0)+1;else state.six=0;
     var forfeit=(d===6&&state.six>=3);
-    var mv=forfeit?[]:legal(state,'G',d);
+    var mv=forfeit?[]:legal(state,aiColor,d);
     state.phase=mv.length?'move':'roll';
     rolling=true;rollAt=Date.now();
     var el=$('ldDie');if(el)el.classList.add('rolling');
@@ -555,13 +569,13 @@ function aiMove(mv){
   var best=mv[0];
   if(lvl!=='easy'){
     var score=function(m){
-      var v=0,c='G';
+      var v=0,c=aiColor;
       if(m.to===56)v+=90;
       else if(m.to>=51)v+=45;
       if(m.from===-1)v+=35;
       var ai=absIdx(c,m.to);
       if(m.to<=50&&SAFE.indexOf(ai)<0){
-        var oc='R';
+        var oc=otherOf(aiColor);
         for(var j=0;j<4;j++){var q=state.pc[oc][j];
           if(q>=0&&q<=50&&absIdx(oc,q)===ai)v+=100}
         for(var j2=0;j2<4;j2++){var q2=state.pc[oc][j2];
@@ -640,7 +654,7 @@ function dec(str){
 function topic(s){return 'nor3in-loma-ld2/'+roomId+'/'+s}
 function inviteUrl(){
   var base=location.origin+location.pathname;
-  return base+'#ludo='+encodeURIComponent(secret||'');
+  return base+'#ludo='+encodeURIComponent(secret||'')+'.'+(cols[myMark]||'R');
 }
 function codeShow(){return (secret||'').replace(/(.{4})(?=.)/g,'$1-')}
 function loadMqtt(cb){
@@ -725,22 +739,41 @@ function leaveNet(){
   if(client&&roomId){try{client.publish(topic('s'),'',{qos:0,retain:true})}catch(e){}}
   code=null;roomId=null;cKey=null;host=false;subbed=false;lastPeer=0;peerSeen=false;
 }
+/* ---------- colour picker ---------- */
+function loadPick(){try{var v=localStorage.getItem('ldCol');if(v&&COLS.indexOf(v)>=0)pickColor=v}catch(e){}}
+function savePick(){try{localStorage.setItem('ldCol',pickColor)}catch(e){}}
+function paintPick(){
+  var box=$('ldPick');if(!box)return;
+  [].forEach.call(box.querySelectorAll('.ld-col'),function(b){
+    var c=b.getAttribute('data-c');
+    b.classList.toggle('on',c===pickColor);
+    b.classList.toggle('off',c===joinHostCol);
+  });
+}
+function chooseColor(c){
+  if(c===joinHostCol){msg('اللون ده ماخوذ — اختار لون تاني');return}
+  pickColor=c;savePick();paintPick();
+}
 /* ---------- flow ---------- */
 function ovOpen(){var o=$('ldOv');return !!(o&&o.open)}
 function showOnly(id){
   ['ldMenu','ldLvl','ldGame'].forEach(function(s){var e=$(s);if(e)e.style.display=(s===id)?'':'none'});
 }
-function resetDisp(){disp={R:[-1,-1,-1,-1],G:[-1,-1,-1,-1]}}
+function resetDisp(){disp={R:[-1,-1,-1,-1],G:[-1,-1,-1,-1],Y:[-1,-1,-1,-1],B:[-1,-1,-1,-1]}}
 function enterGame(){
   showOnly('ldGame');
   var cc=$('ldCodeCard');if(cc)cc.style.display=(mode==='solo')?'none':'';
   fillInvite();
+  hideInactive();
   PLAY.forEach(function(c){for(var i=0;i<4;i++)disp[c][i]=state?state.pc[c][i]:-1});
   layoutAll();render();renderPeer();
 }
 function startCreate(){
   mode='online';host=true;
-  myMark=who;myColor=(who==='X')?'R':'G';
+  myMark=who;
+  var free=COLS.filter(function(c){return c!==pickColor})[0];
+  setCols(myMark==='X'?pickColor:free,myMark==='X'?free:pickColor);
+  myColor=cols[myMark];
   state=null;resetDisp();lastPeer=0;peerSeen=false;
   var sec=newSecret();
   code=sec;
@@ -756,7 +789,12 @@ function startJoin(sec){
   sec=String(sec||'').trim();
   if(sec.length<8){msg('اللينك أو الكود مش مظبوط');return}
   mode='online';host=false;
-  myMark=who;myColor=(who==='X')?'R':'G';
+  myMark=who;
+  if(joinHostCol&&pickColor===joinHostCol){pickColor=COLS.filter(function(c){return c!==joinHostCol})[0];savePick();paintPick()}
+  var hostCol=joinHostCol||COLS.filter(function(c){return c!==pickColor})[0];
+  setCols(myMark==='X'?pickColor:hostCol,myMark==='X'?hostCol:pickColor);
+  myColor=cols[myMark];
+  paintPick();
   code=sec;state=null;resetDisp();lastPeer=0;peerSeen=false;
   msg('بندخل اللعبة...');
   remember(sec);
@@ -767,7 +805,13 @@ function startJoin(sec){
       var waited=0;
       var iv=setInterval(function(){
         waited+=500;
-        if(state){clearInterval(iv);enterGame();msg('')}
+        if(state){
+          clearInterval(iv);
+          var cc={X:(state.cols&&state.cols.X)||cols.X,O:(state.cols&&state.cols.O)||cols.O};
+          cc[myMark]=pickColor;
+          if(cc.X!==cc.O){setCols(cc.X,cc.O);state.cols={X:cc.X,O:cc.O}}
+          enterGame();msg('');publish();
+        }
         else if(waited>=12000){clearInterval(iv);msg('مفيش لعبة بالكود ده — اتأكد إن صاحب اللعبة فاتحها')}
       },500);
     });
@@ -775,10 +819,13 @@ function startJoin(sec){
 }
 function startSolo(l){
   mode='solo';lvl=l||'easy';
-  myMark=who;myColor='R';
+  myMark=who;
+  var free=COLS.filter(function(c){return c!==pickColor})[0];
+  setCols(myMark==='X'?pickColor:free,myMark==='X'?free:pickColor);
+  myColor=cols[myMark];
   code=null;round=1;state=newGame(null,1);resetDisp();
   enterGame();
-  if(state.turn!=='R')setTimeout(aiTurn,380);
+  if(state.turn===aiColor)setTimeout(aiTurn,380);
 }
 function leaveRoom(){
   leaveNet();forget();
@@ -802,8 +849,12 @@ function openOv(){
 function secretFromInput(v){
   v=String(v||'').trim();
   var m=/ludo=([^&\s]+)/.exec(v);
-  if(m){try{return decodeURIComponent(m[1])}catch(e){return m[1]}}
-  return v.replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+  var raw=m?m[1]:v;
+  try{raw=decodeURIComponent(raw)}catch(e){}
+  var parts=String(raw).split('.');
+  if(parts[1]&&COLS.indexOf(parts[1])>=0)joinHostCol=parts[1];
+  if(m)return parts[0]||'';
+  return String(parts[0]||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
 }
 function copyInvite(){
   var u=inviteUrl();
@@ -837,7 +888,7 @@ function ldAgain(){
   state=newGame(sc,round);resetDisp();
   PLAY.forEach(function(c){for(var i=0;i<4;i++)disp[c][i]=-1});
   layoutAll();publish();render();
-  if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,380);
+  if(mode==='solo'&&state.turn===aiColor)setTimeout(aiTurn,380);
 }
 
 /* ---------- wiring ---------- */
@@ -901,7 +952,7 @@ function boot(){
   document.body.appendChild(d);
   $('ldBoardG').innerHTML=boardSvg();
   var pcs='';
-  PLAY.forEach(function(c){for(var i=0;i<4;i++)pcs+=pieceSvg(c,i)});
+  COLS.forEach(function(c){for(var i=0;i<4;i++)pcs+=pieceSvg(c,i)});
   $('ldPieces').innerHTML=pcs;
   var cube=$('ldCube');
   if(cube){
@@ -914,14 +965,21 @@ function boot(){
     cube.innerHTML=fh;
   }
   who=readWho();
-  myMark=who;myColor=(who==='X')?'R':'G';
+  loadPick();paintPick();
+  myMark=who;myColor=cols[who];
   renderDie(0);layoutAll();
   bind();
+  var pb=$('ldPick');
+  if(pb)pb.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('.ld-col'):null;
+    if(!b)return;
+    chooseColor(b.getAttribute('data-c'));
+  });
+  hideInactive();
   window.__ludoOpen=openOv;
   var hm=/[#&]ludo=([^&\s]+)/.exec(location.hash||'');
   if(hm){
-    var sec;try{sec=decodeURIComponent(hm[1])}catch(e){sec=hm[1]}
-    setTimeout(function(){openOv();startJoin(sec)},420);
+    setTimeout(function(){openOv();startJoin(secretFromInput('ludo='+hm[1]));paintPick()},420);
   }
 }
 
@@ -930,7 +988,7 @@ if(location.search.indexOf('lddebug')>=0){
   window.__ld={
     get:function(){return state},
     solo:function(l){startSolo(l||'easy')},
-    set:function(s){mode=s.__mode||mode||'solo';myMark=who;myColor=(who==='X')?'R':'G';state=s;delete state.__mode;PLAY.forEach(function(c){for(var i=0;i<4;i++)disp[c][i]=s.pc[c][i]});layoutAll();render()},
+    set:function(s){mode=s.__mode||mode||'solo';myMark=who;myColor=cols[who];state=s;delete state.__mode;PLAY.forEach(function(c){for(var i=0;i<4;i++)disp[c][i]=s.pc[c][i]});layoutAll();render()},
     roll:doRoll,move:doMove,ai:aiTurn,code:function(){return code},secret:function(){return secret},url:function(){return inviteUrl()},
     celebrate:function(){celebrate()}
   };
