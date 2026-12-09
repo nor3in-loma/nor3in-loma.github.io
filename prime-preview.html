@@ -59,7 +59,7 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
   box-shadow:0 8px 22px rgba(10,4,30,.45),inset 0 1px 0 rgba(255,255,255,.16)}
 .stage{position:relative;flex:1 1 auto;width:100%;min-height:170px;max-height:320px;margin:6px 0}
 .stage:before{content:"";position:absolute;inset:-6% -4%;border-radius:50%;pointer-events:none;
-  background:radial-gradient(closest-side,rgba(154,91,255,.16),rgba(255,111,165,.06) 55%,transparent 78%)}
+  background:radial-gradient(closest-side,rgba(154,91,255,.20),rgba(255,111,165,.10) 45%,rgba(246,193,119,.05) 68%,transparent 80%)}
 #field{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
 .dots{display:flex;gap:7px;flex:none;margin-top:2px}
 .dots b{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.22);transition:width .3s,background .3s}
@@ -151,48 +151,55 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
   }
   sky.appendChild(frag);
 
-  /* ---------- canvas particle field ---------- */
+  /* ---------- canvas field ---------- */
   var cv = document.getElementById("field");
   var cx = cv.getContext("2d", { alpha: true });
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
-  var W = 0, H = 0, N = 0, PX, PY, VX, VY, PR, PH;
-  var shapes = [], cur = 0, settleK = 0, last = 0, running = false, raf = 0, timer = 0;
+  var W = 0, H = 0, N = 0;
+  var PX, PY, VX, VY, PR, PH, SI, PA, BIG;
+  var shapes = [], cur = 0, running = false, raf = 0, timer = 0, last = 0;
   var ptr = { x: -9999, y: -9999, on: false };
 
-  var PALETTE = [
-    [255, 158, 195], [255, 111, 165], [214, 176, 255],
-    [201, 162, 255], [246, 193, 119], [255, 255, 255]
+  /* ---------- colour system: violet -> purple -> magenta -> pink -> rose -> gold -> cream ---------- */
+  var STOPS = [
+    [132, 84, 255], [156, 92, 255], [186, 96, 255], [216, 104, 232],
+    [244, 108, 190], [255, 118, 168], [255, 150, 190], [255, 186, 196],
+    [255, 212, 176], [246, 193, 119], [255, 232, 190]
   ];
-  var WEIGHT = [0, 0, 1, 1, 2, 2, 3, 4, 5];
-  var SPR = [], SI, PA;
-
-  function makeSprite(rgb) {
-    var S = 24, c = document.createElement("canvas");
+  var NS = 22, SPR = [];
+  function stopAt(t) {
+    if (t <= 0) t = 0; if (t >= 1) t = 1;
+    var p = t * (STOPS.length - 1), i = Math.floor(p), f = p - i;
+    var a = STOPS[i], b = STOPS[Math.min(i + 1, STOPS.length - 1)];
+    return [Math.round(a[0] + (b[0] - a[0]) * f),
+            Math.round(a[1] + (b[1] - a[1]) * f),
+            Math.round(a[2] + (b[2] - a[2]) * f)];
+  }
+  function makeSprite(rgb, hot) {
+    var S = 28, c = document.createElement("canvas");
     c.width = S; c.height = S;
     var g = c.getContext("2d");
     var gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-    gr.addColorStop(0, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",1)");
-    gr.addColorStop(0.32, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.72)");
-    gr.addColorStop(0.68, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.20)");
+    gr.addColorStop(0, "rgba(255,255,255," + (hot ? 1 : 0.92) + ")");
+    gr.addColorStop(0.16, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.95)");
+    gr.addColorStop(0.42, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.55)");
+    gr.addColorStop(0.74, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.14)");
     gr.addColorStop(1, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0)");
     g.fillStyle = gr;
     g.fillRect(0, 0, S, S);
     return c;
   }
-  for (var pi = 0; pi < PALETTE.length; pi++) SPR.push(makeSprite(PALETTE[pi]));
+  for (var si = 0; si < NS; si++) SPR.push(makeSprite(stopAt(si / (NS - 1)), false));
+  SPR.push(makeSprite([255, 255, 255], true));
+  SPR.push(makeSprite([255, 232, 190], true));
 
-  function pickColor() {
-    var idx = WEIGHT[(Math.random() * WEIGHT.length) | 0];
-    if (idx === 4 && Math.random() > 0.5) idx = 1;
-    return idx;
-  }
-
+  /* ---------- geometry ---------- */
   function size() {
     var r = cv.getBoundingClientRect();
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (shapes.length) layout();
+    if (shapes.length) { layout(); recolor(); }
   }
 
   function layout() {
@@ -203,6 +210,7 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
         if (x < a) a = x; if (x > b) b = x;
         if (y < c) c = y; if (y > d) d = y;
       }
+      sh.minX = a; sh.maxX = b;
       sh.cx = (a + b) / 2; sh.cy = (c + d) / 2;
       sh.sc = Math.min(W * 0.9 / Math.max(b - a, 1), H * 0.9 / Math.max(d - c, 1));
     }
@@ -212,17 +220,16 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
     var xs = new Float32Array(N), ys = new Float32Array(N);
     for (var i = 0; i < N; i++) {
       var t = Math.random() * 6.2832;
-      var edge = Math.random() < 0.55;
-      var q = edge ? 1 - Math.random() * 0.05 : 0.15 + Math.random() * 0.8;
+      var edge = Math.random() < 0.64;
+      var q = edge ? 1 - Math.random() * 0.06 : 0.18 + Math.random() * 0.74;
       xs[i] = 16 * Math.pow(Math.sin(t), 3) * q * 10;
       ys[i] = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * q * 10;
     }
-    return { x: xs, y: ys, hue: 340, beat: true };
+    return { x: xs, y: ys, beat: true };
   }
 
   function textShape(lines) {
-    var c = document.createElement("canvas");
-    var w = 400, h = 220;
+    var c = document.createElement("canvas"), w = 400, h = 220;
     c.width = w; c.height = h;
     var g = c.getContext("2d");
     g.fillStyle = "#000";
@@ -234,20 +241,67 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
       if (wd > w * 0.9) { fs = fs * w * 0.9 / wd; g.font = ln.style + " " + fs + "px " + ln.font; }
       g.fillText(ln.t, w / 2, ln.y);
     }
-    var data = g.getImageData(0, 0, w, h).data, pts = [];
+    var data = g.getImageData(0, 0, w, h).data;
+    var ex = [], ey = [], ax = [], ay = [];
+    function solid(x, y) { return (x >= 0 && y >= 0 && x < w && y < h) ? data[(y * w + x) * 4 + 3] > 110 : false; }
     for (var y = 0; y < h; y += 2) {
       for (var x = 0; x < w; x += 2) {
-        if (data[(y * w + x) * 4 + 3] > 110) pts.push((x - w / 2), (y - h / 2));
+        if (!solid(x, y)) continue;
+        ax.push(x - w / 2, y - h / 2);
+        ay.push(y - h / 2);
+        if (!solid(x - 2, y) || !solid(x + 2, y) || !solid(x, y - 2) || !solid(x, y + 2)) {
+          ex.push(x - w / 2, y - h / 2);
+          ey.push(y - h / 2);
+        }
       }
     }
-    if (pts.length < 80) return heartShape();
-    var count = pts.length / 2, xs = new Float32Array(N), ys = new Float32Array(N);
+    if (ax.length < 160) return heartShape();
+    var nEdge = ex.length / 2, nAll = ax.length / 2;
+    var xs = new Float32Array(N), ys = new Float32Array(N);
     for (var i = 0; i < N; i++) {
-      var p = (Math.random() * count) | 0;
-      xs[i] = pts[p * 2] + (Math.random() - 0.5) * 1.3;
-      ys[i] = pts[p * 2 + 1] + (Math.random() - 0.5) * 1.3;
+      var px, py;
+      if (nEdge > 0 && Math.random() < 0.58) {
+        var e = (Math.random() * nEdge) | 0; px = ex[e * 2]; py = ey[e];
+      } else {
+        var q = (Math.random() * nAll) | 0; px = ax[q * 2]; py = ay[q];
+      }
+      xs[i] = px + (Math.random() - 0.5) * 1.25;
+      ys[i] = py + (Math.random() - 0.5) * 1.25;
     }
-    return { x: xs, y: ys, hue: 300, beat: false };
+    return { x: xs, y: ys, beat: false };
+  }
+
+  /* ---------- colours follow the shape's left-to-right gradient ---------- */
+  function recolor() {
+    var sh = shapes[cur];
+    if (!sh) return;
+    var span = Math.max(1, sh.maxX - sh.minX);
+    for (var i = 0; i < N; i++) {
+      if (BIG[i]) {
+        SI[i] = NS + (Math.random() < 0.62 ? 0 : 1);
+      } else {
+        var t = (sh.x[i] - sh.minX) / span;
+        t = t * 0.94 + Math.random() * 0.06;
+        var idx = Math.round(t * (NS - 1));
+        if (Math.random() < 0.3) idx = Math.max(0, Math.min(NS - 1, idx + (Math.random() < 0.5 ? -1 : 1)));
+        SI[i] = idx;
+      }
+    }
+  }
+
+  function buildParticles() {
+    PX = new Float32Array(N); PY = new Float32Array(N);
+    VX = new Float32Array(N); VY = new Float32Array(N);
+    PR = new Float32Array(N); PH = new Float32Array(N);
+    SI = new Uint8Array(N); PA = new Float32Array(N); BIG = new Uint8Array(N);
+    for (var i = 0; i < N; i++) {
+      PX[i] = Math.random() * W; PY[i] = Math.random() * H;
+      var big = Math.random() < 0.035;
+      BIG[i] = big ? 1 : 0;
+      PR[i] = big ? 2.1 + Math.random() * 1.5 : 0.6 + Math.random() * 0.95;
+      PH[i] = Math.random() * 6.2832;
+      PA[i] = big ? 0.55 + Math.random() * 0.45 : 0.34 + Math.random() * 0.5;
+    }
   }
 
   function build() {
@@ -259,18 +313,13 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
       textShape([{ t: "N", style: ITAL, font: PF, z: 140, y: 110 }]),
       textShape([{ t: "E", style: ITAL, font: PF, z: 140, y: 110 }])
     ];
-    PX = new Float32Array(N); PY = new Float32Array(N);
-    VX = new Float32Array(N); VY = new Float32Array(N);
-    PR = new Float32Array(N); PH = new Float32Array(N);
-    SI = new Uint8Array(N); PA = new Float32Array(N);
-    for (var i = 0; i < N; i++) {
-      PX[i] = Math.random() * W; PY[i] = Math.random() * H;
-      PR[i] = Math.random() < 0.12 ? 1.6 + Math.random() * 1.1 : 0.75 + Math.random() * 0.85;
-      PH[i] = Math.random() * 6.2832;
-      SI[i] = pickColor();
-      PA[i] = 0.5 + Math.random() * 0.45;
-    }
+    buildParticles();
     layout();
+    recolor();
+    paintDots();
+  }
+
+  function paintDots() {
     var ds = document.querySelectorAll("#dots b");
     for (var d = 0; d < ds.length; d++) ds[d].className = d === cur ? "on" : "";
   }
@@ -283,10 +332,11 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
   }
 
   function go(n) {
+    if (!shapes.length) return;
     cur = (n + shapes.length) % shapes.length;
+    recolor();
     scatter();
-    var ds = document.querySelectorAll("#dots b");
-    for (var d = 0; d < ds.length; d++) ds[d].className = d === cur ? "on" : "";
+    paintDots();
   }
 
   function auto() {
@@ -298,8 +348,8 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
     var sh = shapes[cur], sx = sh.x, sy = sh.y, sc = sh.sc, ox = sh.cx, oy = sh.cy;
     var beat = 1;
     if (sh.beat) {
-      var b = Math.max(0, Math.sin(time * 4.8));
-      beat = 1 + b * b * b * 0.045;
+      var b = Math.sin(time * 4.8);
+      if (b > 0) beat = 1 + b * b * b * 0.045;
     }
     var oxc = W / 2, oyc = H / 2;
     for (var i = 0; i < N; i++) {
@@ -319,16 +369,27 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
     }
   }
 
-  function draw() {
+  function draw(time) {
     cx.clearRect(0, 0, W, H);
     cx.globalCompositeOperation = "lighter";
     for (var i = 0; i < N; i++) {
       var sp = SPR[SI[i]], d = PR[i] * 2.05;
-      cx.globalAlpha = PA[i];
+      var tw = BIG[i] ? 0.45 + 0.55 * Math.abs(Math.sin(time * 2.6 + PH[i]))
+                      : 0.74 + 0.26 * Math.sin(time * 1.9 + PH[i]);
+      cx.globalAlpha = PA[i] * tw;
       cx.drawImage(sp, PX[i] - d, PY[i] - d, d * 2, d * 2);
     }
     cx.globalAlpha = 1;
     cx.globalCompositeOperation = "source-over";
+  }
+
+  /* ---------- adaptive quality guard ---------- */
+  var fCount = 0, fAcc = 0, degraded = 0;
+  function degrade() {
+    degraded++;
+    N = Math.max(1200, Math.round(N * 0.72));
+    buildParticles();
+    recolor();
   }
 
   function frame(now) {
@@ -337,9 +398,13 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
     if (!last) last = t;
     var dt = Math.min(0.05, Math.max(0.001, t - last));
     last = t;
-    var k = Math.min(0.13, 3.4 * dt) * 1.15;
-    step(k, t);
-    draw();
+    step(Math.min(0.13, 3.4 * dt) * 1.15, t);
+    draw(t);
+    fCount++; fAcc += dt;
+    if (fCount === 72) {
+      if (fAcc / fCount > 0.0215 && degraded < 1 && N > 1300) degrade();
+      fCount = 0; fAcc = 0;
+    }
     raf = requestAnimationFrame(frame);
   }
 
@@ -371,15 +436,23 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
   });
 
   /* ---------- boot ---------- */
+  function particleCount() {
+    var w = Math.min(window.innerWidth || 390, 520);
+    if (w < 360) return 1900;
+    if (w < 400) return 2300;
+    if (w < 460) return 2500;
+    return 2800;
+  }
+
   function boot() {
     size();
-    N = (window.innerWidth < 380 ? 850 : 1000);
+    N = particleCount();
     build();
     if (reduce) {
-      for (var i = 0; i < 240; i++) step(0.12, i * 0.016);
-      draw();
+      for (var i = 0; i < 260; i++) step(0.12, i * 0.016);
+      draw(0);
     } else {
-      start(); auto();
+      start();
     }
   }
 
@@ -393,6 +466,7 @@ header{display:flex;flex-direction:column;align-items:center;flex:none}
       ]).catch(function () {})
     : Promise.resolve();
 
+  auto();
   fontsReady.then(function () { setTimeout(boot, 30); });
 
   var rt = 0;
