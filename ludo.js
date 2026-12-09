@@ -325,15 +325,29 @@ var FACE={1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]},dieSpin=0,TX=
 function renderDie(v,anim,ms){
   var cube=$('ldCube'),box=$('ldDie');if(!cube)return;
   if(box)box.classList.toggle('q',!v);
-  if(!v){cube.style.transition='none';cube.style.transform='rotateX('+(TX-4)+'deg) rotateY('+(TY-4)+'deg)';return}
+  if(!v){cube.style.transition='none';cube.style.transform='translateY(0px) rotateX('+(TX-4)+'deg) rotateY('+(TY-4)+'deg)';return}
   var b=FACE[v]||FACE[1];
   if(anim){
+    /* tumble + small bounce, then settle on the number that was already decided */
     dieSpin++;
-    cube.style.transition='transform '+((ms||620)/1000)+'s cubic-bezier(.16,.72,.2,1)';
-    cube.style.transform='rotateX('+(b[0]+TX+720*dieSpin)+'deg) rotateY('+(b[1]+TY+1080*dieSpin)+'deg)';
+    var dur=ms||950;
+    var ex=b[0]+TX+720*dieSpin,ey=b[1]+TY+1080*dieSpin;
+    cube.style.transition='none';
+    cube.style.transform='translateY(0px) rotateX('+ex+'deg) rotateY('+ey+'deg)';
+    if(cube.animate){
+      try{
+        cube.animate([
+          {transform:'translateY(0px) rotateX('+TX+'deg) rotateY('+TY+'deg)',offset:0},
+          {transform:'translateY(-15px) rotateX('+(ex-420)+'deg) rotateY('+(ey-620)+'deg)',offset:0.32,easing:'ease-out'},
+          {transform:'translateY(0px) rotateX('+(ex-170)+'deg) rotateY('+(ey-240)+'deg)',offset:0.62,easing:'ease-in'},
+          {transform:'translateY(-7px) rotateX('+(ex+16)+'deg) rotateY('+(ey+20)+'deg)',offset:0.8,easing:'ease-out'},
+          {transform:'translateY(0px) rotateX('+ex+'deg) rotateY('+ey+'deg)',offset:1}
+        ],{duration:dur,easing:'linear'});
+      }catch(e){}
+    }
   }else{
-    cube.style.transition='transform .28s ease-out';
-    cube.style.transform='rotateX('+(b[0]+TX)+'deg) rotateY('+(b[1]+TY)+'deg)';
+    cube.style.transition='transform .26s ease-out';
+    cube.style.transform='translateY(0px) rotateX('+(b[0]+TX)+'deg) rotateY('+(b[1]+TY)+'deg)';
   }
 }
 function flash(t,to){var el=$(to||'ldHint');if(el)el.textContent=t||''}
@@ -414,16 +428,41 @@ function hopTo(el,fromXY,toXY,ms,cb){
 }
 function renderBusy(){
   var rollBtn=$('ldRoll');
-  if(rollBtn){rollBtn.disabled=true;rollBtn.textContent='🐎 بيتحرك…'}
+  if(rollBtn&&!rollBtn.disabled){rollBtn.disabled=true;rollBtn.textContent='🐎 بيتحرك…'}
   var st=$('ldStatus');
-  if(st){st.className='ld-status';st.innerHTML=statusHtml()}
-  PLAY.forEach(function(c){for(var i=0;i<4;i++){var el=pieceEl(c,i);if(el){el.classList.remove('can');el.classList.remove('yrd')}}});
+  if(st){var h=statusHtml();if(st.innerHTML!==h)st.innerHTML=h;if(st.className!=='ld-status')st.className='ld-status'}
+  var lit=document.querySelectorAll('#ldPieces .ld-pc.can,#ldPieces .ld-pc.yrd');
+  for(var i=0;i<lit.length;i++){lit[i].classList.remove('can');lit[i].classList.remove('yrd')}
 }
 var animObj=null,animWrap=null;
 function stopAnim(){
   if(animObj){try{animObj.cancel()}catch(e){}animObj=null}
   if(animWrap){animWrap.classList.remove('ld-busy');animWrap=null}
 }
+/* a captured piece is knocked out of its square and drops back into its yard */
+function knockHome(c,i,fromP){
+  var el=pieceEl(c,i);
+  if(!el||fromP===undefined||fromP<0)return;
+  disp[c][i]=-1;
+  var A=centerOf(c,i,fromP),B=yardC(c,i),an=null,ended=false;
+  var kf=[{offset:0,transform:tf(A[0],A[1],1),opacity:1,easing:'ease-out'},
+          {offset:0.34,transform:tf((A[0]+B[0])/2,Math.min(A[1],B[1])-30,1),opacity:.85,easing:'ease-in'},
+          {offset:0.78,transform:tf(B[0],B[1]-7,1),opacity:.7,easing:'linear'},
+          {offset:0.9,transform:tf(B[0],B[1],1),opacity:.9,easing:'ease-out'},
+          {offset:1,transform:tf(B[0],B[1],1),opacity:1}];
+  var dur=430;
+  function end(){
+    if(ended)return;ended=true;
+    try{if(an&&an.cancel)an.cancel()}catch(e){}
+    try{el.style.transform='';el.style.opacity=''}catch(e){}
+    layoutAll();
+  }
+  if(el.animate){
+    try{an=el.animate(kf,{duration:dur,easing:'linear'});an.onfinish=end}catch(e){an=null}
+  }
+  later(end,dur+90);
+}
+
 function animatePiece(c,i,fromP,toP,cb){
   var el=pieceEl(c,i);
   var seq=[],q,p;
@@ -434,12 +473,15 @@ function animatePiece(c,i,fromP,toP,cb){
   el.classList.add('mv');
   var pts=[(fromP===-1)?yardC(c,i):centerOf(c,i,fromP)];
   for(q=0;q<seq.length;q++)pts.push(centerOf(c,i,seq[q]));
-  var n=seq.length,per=Math.max(72,Math.min(104,Math.round(400/n))),dur=per*n;
-  var kf=[{offset:0,transform:tf(pts[0][0],pts[0][1],1)}];
+  var n=seq.length,per=Math.max(92,Math.min(120,Math.round(520/n))),dur=per*n;
+  /* one short arc per square: rise (ease-out) -> fall (ease-in) -> tiny settle */
+  var kf=[{offset:0,transform:tf(pts[0][0],pts[0][1],1),easing:'ease-out'}];
   for(q=1;q<=n;q++){
-    var A=pts[q-1],B=pts[q];
-    kf.push({offset:(q-.5)/n,transform:tf((A[0]+B[0])/2,(A[1]+B[1])/2-9,1.14)});
-    kf.push({offset:q/n,transform:tf(B[0],B[1],1)});
+    var A=pts[q-1],B=pts[q],b=(q-1)/n;
+    kf.push({offset:b+0.40/n,transform:tf((A[0]+B[0])/2,(A[1]+B[1])/2-13,1),easing:'ease-in'});
+    kf.push({offset:b+0.82/n,transform:tf(B[0],B[1],1),easing:'linear'});
+    kf.push({offset:b+0.92/n,transform:tf(B[0],B[1]-2,1),easing:'ease-out'});
+    kf.push({offset:b+1.00/n,transform:tf(B[0],B[1],1)});
   }
   var done=false;
   function finish(){
@@ -480,8 +522,8 @@ function animatePiece(c,i,fromP,toP,cb){
   }else{
     rafAnim();
   }
-  /* step sounds: scheduled once, no per-frame callback at all */
-  for(var si=1;si<=n;si++){(function(k){later(function(){if(!done)sfxStep()},k*per)})(si)}
+  /* step sound fires on contact with each square: scheduled up front, no per-frame work */
+  for(var si=1;si<=n;si++){(function(k){later(function(){if(!done)sfxStep()},Math.round(((k-1)+0.82)*per))})(si)}
   setTimeout(finish,dur+450);
 }
 
@@ -526,15 +568,17 @@ function doRoll(){
   state.phase=mv.length?'move':'roll';
   rolling=true;rollAt=Date.now();
   var el=$('ldDie');if(el)el.classList.add('rolling');
-  renderDie(d,true);
-  setTimeout(function(){
+  var dur=950;
+  renderDie(d,true,dur);
+  later(function(){playSfx('land',0.45)},dur-150);
+  later(function(){
     rolling=false;
     if(el)el.classList.remove('rolling');
     render();publish();
     if(forfeit){flash('تلات ستات ورا بعض! الدور عدّى 🎲');later(pass,700);return}
     if(!mv.length){flash('مفيش حركة ممكنة، الدور عدّى 😅');later(pass,700);return}
     if(mv.length===1&&!(mode==='solo'&&c!==myColor)){later(function(){doMove(mv[0].i)},380)}
-  },640);
+  },dur+40);
   render();
 }
 function pass(){
@@ -550,9 +594,10 @@ function doMove(i,auto){
   var mv=null,list=legal(state,c,state.die);
   for(var k=0;k<list.length;k++)if(list[k].i===i)mv=list[k];
   if(!mv)return;
+  var oc0=otherOf(c),before=(state.pc[oc0]||[]).slice();
   var cap=applyMove(state,c,mv);
   var toHome=(mv.to===56),finished=(homeCount(state,c)===4);
-  cap.forEach(function(j){var el=pieceEl(otherOf(c),j);if(el){el.classList.add('back');setTimeout(function(){el.classList.remove('back')},450)}});
+  cap.forEach(function(j){knockHome(oc0,j,before[j])});
   animatePiece(c,i,mv.from,mv.to,function(){
     if(finished){
       state.win=OWNER[c];state.phase='done';state.die=0;
@@ -615,14 +660,15 @@ function aiTurn(){
     state.phase=mv.length?'move':'roll';
     rolling=true;rollAt=Date.now();
     var el=$('ldDie');if(el)el.classList.add('rolling');
-    renderDie(d,true,380);
-    setTimeout(function(){
+    renderDie(d,true,700);
+    later(function(){playSfx('land',0.45)},560);
+    later(function(){
       rolling=false;if(el)el.classList.remove('rolling');
       render();publish();
       if(forfeit){flash('الموبايل رمى تلات ستات، الدور عدّى');later(pass,450);return}
       if(!mv.length){flash('الموبايل مفيش عنده حركة');later(pass,450);return}
       later(function(){aiMove(mv)},180);
-    },400);
+    },740);
     render();
   },120);
 }
@@ -1057,7 +1103,7 @@ if(location.search.indexOf('lddebug')>=0){
     solo:function(l){startSolo(l||'easy')},
     set:function(s){mode=s.__mode||mode||'solo';myMark=who;myColor=cols[who];state=s;delete state.__mode;PLAY.forEach(function(c){for(var i=0;i<4;i++)disp[c][i]=s.pc[c][i]});layoutAll();render()},
     roll:doRoll,move:doMove,ai:aiTurn,code:function(){return code},secret:function(){return secret},url:function(){return inviteUrl()},
-    celebrate:function(){celebrate()},xy:function(c,p,i){return centerOf(c,i===undefined?0:i,p)},my:function(){return myColor},disp:function(){return disp},busy:function(){return busy},pool:function(){return sfxPool}
+    celebrate:function(){celebrate()},xy:function(c,p,i){return centerOf(c,i===undefined?0:i,p)},my:function(){return myColor},absOf:function(c,p){return absIdx(c,p)},yard:function(c,i){return yardC(c,i)},disp:function(){return disp},busy:function(){return busy},pool:function(){return sfxPool}
   };
 }
 var sfxUnlocked=false,sfxWarm=false;
