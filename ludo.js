@@ -54,6 +54,7 @@ function boardSvg(){
   s+='<radialGradient id="ldFelt" cx="50%" cy="40%" r="74%"><stop offset="0" stop-color="#fdfbf7"/><stop offset=".55" stop-color="#f4efe6"/><stop offset="1" stop-color="#e2dbcf"/></radialGradient>';
   s+='<linearGradient id="ldTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fbf8f2"/><stop offset="1" stop-color="#ece6da"/></linearGradient>';
   s+='<linearGradient id="ldGloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".65"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>';
+  s+='<radialGradient id="ldHalo"><stop offset="0" stop-color="#fffdf0" stop-opacity="1"/><stop offset=".3" stop-color="#ffe9a8" stop-opacity=".95"/><stop offset=".55" stop-color="#ffc93c" stop-opacity=".55"/><stop offset="1" stop-color="#ffc93c" stop-opacity="0"/></radialGradient>';
   s+='<radialGradient id="ldVig" cx="50%" cy="50%" r="72%"><stop offset=".62" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#3a2a10" stop-opacity=".18"/></radialGradient>';
   ['R','G','Y','B'].forEach(function(c){
     var k=CLR[c];
@@ -120,9 +121,12 @@ function boardSvg(){
 function pieceSvg(c,i){
   var k=CLR[c];
   return '<g class="ld-pc" data-c="'+c+'" data-i="'+i+'">'
-   +'<circle class="ld-ring" r="17" fill="none" stroke="#ffc93c" stroke-width="3"/>'
-   +'<circle class="ld-ring2" r="21.5" fill="none" stroke="#ffc93c" stroke-width="6" opacity=".18"/>'
-   +'<g transform="translate(0,-2.5) scale(1.02)">'
+   +'<circle class="ld-halo" r="27" fill="url(#ldHalo)"/>'
+   +'<path class="ld-upb" d="M0,-42 L14,-27 M0,-42 L-14,-27" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>'
+   +'<path class="ld-up" d="M0,-42 L14,-27 M0,-42 L-14,-27" fill="none" stroke="#c0102e" stroke-width="5.5" stroke-linecap="round"/>'
+   +'<circle class="ld-ring" r="19" fill="none" stroke="#ffc93c" stroke-width="3.4"/>'
+   +'<circle class="ld-ring2" r="24" fill="none" stroke="#ffc93c" stroke-width="6" opacity=".18"/>'
+   +'<g transform="translate(0,-3) scale(1.16)">'
    +'<ellipse cx="0.6" cy="14.2" rx="11.2" ry="4.2" fill="rgba(30,12,0,.34)"/>'
    +'<ellipse cx="0" cy="11.8" rx="9.7" ry="3.6" fill="url(#ldBase'+c+')"/>'
    +'<path d="M-8.8,11.2 C-8.8,4.4 -3.2,3.2 0,-2.4 C-3.2,-6 -5.1,-8.8 -5.1,-11.6 A5.1,5.1 0 1 1 5.1,-11.6 C5.1,-8.8 3.2,-6 0,-2.4 C3.2,3.2 8.8,4.4 8.8,11.2 Z" fill="url(#ldPc'+c+')" stroke="'+k.dark+'" stroke-width="1" stroke-linejoin="round"/>'
@@ -242,10 +246,12 @@ function beep(freq,dur,type,vol,slideTo){
   }catch(e){}
 }
 function sfxDice(){for(var i=0;i<5;i++)setTimeout(function(){beep(170+Math.random()*300,0.05,'square',0.03)},i*72)}
-function sfxStep(){beep(560,0.045,'triangle',0.045)}
+function sfxStep(){beep(620,0.05,'triangle',0.075);setTimeout(function(){beep(880,0.035,'sine',0.045)},32)}
+function sfxLand(){beep(430,0.07,'sine',0.07)}
 function sfxCap(){beep(320,0.3,'sawtooth',0.06,90)}
 function sfxHome(){beep(700,0.12,'sine',0.06);setTimeout(function(){beep(980,0.18,'sine',0.06)},110)}
-function sfxWin(){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){beep(f,0.26,'sine',0.07)},i*130)})}
+function sfxWin(){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){beep(f,0.26,'sine',0.07)},i*130)});setTimeout(function(){beep(1318,0.4,'sine',0.05)},560)}
+function sfxLose(){[440,392,330].forEach(function(f,i){setTimeout(function(){beep(f,0.34,'triangle',0.055)},i*190)});setTimeout(function(){beep(220,0.5,'sine',0.05)},600)}
 
 /* ---------- rendering ---------- */
 var PIPS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -324,11 +330,14 @@ function render(){
   if(!busy&&isMyTurn()&&state.phase==='move'&&!state.win)can=legal(state,state.turn,state.die);
   PLAY.forEach(function(c){for(var i=0;i<4;i++){
     var el=pieceEl(c,i);if(!el)return;
-    var ok=false;
-    if(can&&c===state.turn)for(var j=0;j<can.length;j++)if(can[j].i===i)ok=true;
+    var ok=false,fromYard=false;
+    if(can&&c===state.turn)for(var j=0;j<can.length;j++)if(can[j].i===i){ok=true;if(can[j].from===-1)fromYard=true}
     el.classList.toggle('can',ok);
+    el.classList.toggle('yrd',ok&&fromYard);
   }});
-  if(state.phase==='move'&&isMyTurn()&&!state.win)flash('دوس على القطعة اللي عايز تحركها (فيها نور)');
+  var yardCan=false;
+  if(can)for(var q=0;q<can.length;q++)if(can[q].from===-1)yardCan=true;
+  if(state.phase==='move'&&isMyTurn()&&!state.win)flash(yardCan?'طلعلك ٦! 🎉 دوس على القطعة اللي في البيت عشان تنزل':'دوس على القطعة اللي عايز تحركها (فيها نور)');
   else if(!state.win&&!isMyTurn())flash(mode==='solo'?'الموبايل بيلعب…':'مستنيين دور '+nmOf(state.turn));
   else if(!state.win)flash('ارمي الزهر عشان تعرف تتحرك كام');
 }
@@ -342,8 +351,8 @@ function hopTo(el,fromXY,toXY,ms,cb){
     var e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
     var x=fromXY[0]+(toXY[0]-fromXY[0])*e;
     var y=fromXY[1]+(toXY[1]-fromXY[1])*e;
-    var lift=Math.sin(Math.PI*p)*7.5;
-    var sc=1+Math.sin(Math.PI*p)*.14;
+    var lift=Math.sin(Math.PI*p)*10;
+    var sc=1.1+Math.sin(Math.PI*p)*.2;
     el.setAttribute('transform','translate('+x.toFixed(1)+','+(y-lift).toFixed(1)+') scale('+sc.toFixed(3)+')');
     if(p<1)requestAnimationFrame(fr);else cb&&cb();
   }
@@ -363,14 +372,18 @@ function animatePiece(c,i,fromP,toP,cb){
     var to=centerOf(c,i,pos);
     hopTo(el,cur,to,seq.length>1?118:155,function(){
       cur=to;disp[c][i]=pos;
-      if(k%2===0)sfxStep();
+      sfxStep();
+      if(k>=seq.length)setTimeout(sfxLand,60);
       step();
     });
   })();
 }
 function syncState(s,snap){
-  var prevDie=state?state.die:0,prevTurn=state?state.turn:null;
+  var prevDie=state?state.die:0,prevTurn=state?state.turn:null,prevWin=state?state.win:null;
   state=s;
+  if(s.win&&s.win!==prevWin){
+    setTimeout(function(){celebrate();if(s.win===myMark)sfxWin();else sfxLose()},(snap||busy||!mover)?60:760);
+  }
   var mover=null,backs=[];
   PLAY.forEach(function(c){for(var i=0;i<4;i++){
     var a=disp[c][i],b=s.pc[c][i];
@@ -436,7 +449,7 @@ function doMove(i,auto){
     if(finished){
       state.win=OWNER[c];state.phase='done';state.die=0;
       state.sc=state.sc||{X:0,O:0};state.sc[state.win]=(state.sc[state.win]||0)+1;
-      state.n++;publish();render();celebrate();sfxWin();return;
+      state.n++;publish();render();celebrate();if(c===myColor)sfxWin();else sfxLose();return;
     }
     var extra=(state.die===6)||cap.length>0||toHome;
     if(extra){
