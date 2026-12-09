@@ -252,7 +252,7 @@ function sfxUnlock(){
     try{
       a.volume=0;
       var p=a.play();
-      var done=function(){try{a.pause();a.currentTime=0;a.volume=1}catch(e){}};
+      var done=function(){try{if(a.__used)return;a.pause();a.currentTime=0;a.volume=1}catch(e){}};
       if(p&&p.then)p.then(done).catch(function(){try{a.volume=1}catch(e){}});
       else setTimeout(done,60);
     }catch(e){try{a.volume=1}catch(e2){}}
@@ -260,6 +260,7 @@ function sfxUnlock(){
 }
 function playSfx(k,vol){
   var a=SFX[k];if(!a)return;
+  a.__used=true;
   if(k==='step'||k==='land'){sfxFlip=!sfxFlip;if(sfxFlip&&SFX[k+'_b'])a=SFX[k+'_b']}
   try{
     a.currentTime=0;a.volume=(vol==null?1:vol);
