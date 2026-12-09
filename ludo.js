@@ -11,10 +11,10 @@ var SAFE=[0,8,13,21,26,34,39,47];
 var PLAY=['R','G'];
 var OWNER={R:'X',G:'O'};
 var CLR={
- R:{main:'#ff4d6d',dark:'#9d0c30',deep:'#c81f47',light:'#ffd3dc'},
- G:{main:'#2ecc71',dark:'#0c6b36',deep:'#12a355',light:'#cdf7de'},
- Y:{main:'#ffc93c',dark:'#a3730a',deep:'#d9a01c',light:'#ffeeb8'},
- B:{main:'#4d8dff',dark:'#16339e',deep:'#2a63d6',light:'#ccdcff'}
+ R:{main:'#dd4060',dark:'#86182e',deep:'#bf2241',light:'#f7cfd7'},
+ G:{main:'#4ed08a',dark:'#217d4c',deep:'#2fb16c',light:'#d3f3e2'},
+ B:{main:'#3d72c9',dark:'#173d75',deep:'#2358ab',light:'#cddcf2'},
+ Y:{main:'#d9a238',dark:'#82600f',deep:'#b8861a',light:'#f6e8cb'}
 };
 var YARD={R:[0,0],G:[9,0],Y:[9,9],B:[0,9]};
 var FIN={R:[280,320],G:[320,280]};
@@ -49,15 +49,15 @@ function star(cx,cy,r,fill,extra){
 }
 function boardSvg(){
   var s='<defs>';
-  s+='<linearGradient id="ldWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d4c23"/><stop offset=".28" stop-color="#9a6530"/><stop offset=".55" stop-color="#7f4d23"/><stop offset="1" stop-color="#4a2810"/></linearGradient>';
+  s+='<linearGradient id="ldWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a5344"/><stop offset=".3" stop-color="#7c6453"/><stop offset=".58" stop-color="#5f4a3d"/><stop offset="1" stop-color="#3b2d25"/></linearGradient>';
   s+='<pattern id="ldGrain" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(9)"><path d="M0 8 Q17 4 34 9" stroke="rgba(0,0,0,.16)" stroke-width="1.3" fill="none"/><path d="M0 19 Q17 15 34 20" stroke="rgba(255,240,210,.07)" stroke-width="1.1" fill="none"/><path d="M0 28 Q17 24 34 29" stroke="rgba(0,0,0,.11)" stroke-width="1" fill="none"/></pattern>';
-  s+='<radialGradient id="ldFelt" cx="50%" cy="40%" r="74%"><stop offset="0" stop-color="#fffdf7"/><stop offset=".55" stop-color="#f8f0dd"/><stop offset="1" stop-color="#e3d5b6"/></radialGradient>';
-  s+='<linearGradient id="ldTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fdf8ec"/><stop offset="1" stop-color="#ece0c6"/></linearGradient>';
+  s+='<radialGradient id="ldFelt" cx="50%" cy="40%" r="74%"><stop offset="0" stop-color="#fdfbf7"/><stop offset=".55" stop-color="#f4efe6"/><stop offset="1" stop-color="#e2dbcf"/></radialGradient>';
+  s+='<linearGradient id="ldTile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fbf8f2"/><stop offset="1" stop-color="#ece6da"/></linearGradient>';
   s+='<linearGradient id="ldGloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".65"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>';
   s+='<radialGradient id="ldVig" cx="50%" cy="50%" r="72%"><stop offset=".62" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#3a2a10" stop-opacity=".18"/></radialGradient>';
   ['R','G','Y','B'].forEach(function(c){
     var k=CLR[c];
-    s+='<linearGradient id="ldYd'+c+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+k.light+'"/><stop offset=".45" stop-color="'+k.main+'"/><stop offset="1" stop-color="'+k.dark+'"/></linearGradient>'
+    s+='<linearGradient id="ldYd'+c+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+k.main+'"/><stop offset="1" stop-color="'+k.deep+'"/></linearGradient>'
      +'<radialGradient id="ldPc'+c+'" cx="34%" cy="20%" r="86%"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".3" stop-color="'+k.light+'"/><stop offset=".64" stop-color="'+k.main+'"/><stop offset="1" stop-color="'+k.dark+'"/></radialGradient>'
      +'<radialGradient id="ldBase'+c+'" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="'+k.main+'"/><stop offset="1" stop-color="'+k.dark+'"/></radialGradient>';
   });
@@ -157,15 +157,14 @@ var HTML=
  +'</div>'
  +'<div id="ldGame" style="display:none">'
   +'<div class="ld-card" id="ldCodeCard" style="padding:10px;margin-bottom:8px">'
-   +'<div class="ld-note" style="margin:0 0 6px">ابعت اللينك ده للي هتلعب معاه — اللي معاه اللينك بس يقدر يدخل 💜</div>'
+   +'<div class="ld-note" style="margin:0 0 6px">ابعت اللينك ده للي هتلعب معاه 💜</div>'
    +'<div class="ld-row"><button class="ld-btn pri" id="ldCopyLink" type="button" style="margin:0">📋 انسخ اللينك</button>'
    +'<button class="ld-btn" id="ldWa" type="button" style="margin:0">📤 واتساب</button></div>'
    +'<div id="ldInviteLink" dir="ltr" style="font-size:.66rem;color:#bfaee6;word-break:break-all;margin-top:6px;text-align:center;line-height:1.4"></div>'
-   +'<div id="ldCodeShow" dir="ltr" style="margin:4px 0 0;letter-spacing:2px;color:#ff9ec3;font-weight:800;font-size:.9rem;text-align:center"></div>'
    +'<div class="ld-note" id="ldPeer" style="margin:4px 0 0">🔴 لسه ما دخلش اللعبة</div>'
   +'</div>'
-  +'<div class="ld-hud" id="ldHud"></div>'
   +'<div class="ld-status" id="ldStatus" aria-live="polite"></div>'
+  +'<div class="ld-hud" id="ldHud"></div>'
   +'<div class="ld-wrap" id="ldWrap"><svg id="ldSvg" viewBox="-20 -20 680 680" role="img" aria-label="لوحة لودو"><g id="ldBoardG"></g><g id="ldPieces"></g><g id="ldFx"></g></svg></div>'
   +'<div class="ld-dock"><div class="ld-die" id="ldDie" role="button" aria-label="الزهر"><div class="ld-cube" id="ldCube"></div></div><button class="ld-btn pri" id="ldRoll" type="button" style="flex:1;margin:0">🎲 ارمي الزهر</button></div>'
   +'<div class="ld-hint" id="ldHint"></div>'
@@ -266,14 +265,14 @@ function layoutAll(){
 }
 function place(c,i,p){disp[c][i]=p;layoutAll()}
 var FACE={1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]},dieSpin=0,TX=-12,TY=12;
-function renderDie(v,anim){
+function renderDie(v,anim,ms){
   var cube=$('ldCube'),box=$('ldDie');if(!cube)return;
   if(box)box.classList.toggle('q',!v);
   if(!v){cube.style.transition='none';cube.style.transform='rotateX('+(TX-4)+'deg) rotateY('+(TY-4)+'deg)';return}
   var b=FACE[v]||FACE[1];
   if(anim){
     dieSpin++;
-    cube.style.transition='transform .62s cubic-bezier(.16,.72,.2,1)';
+    cube.style.transition='transform '+((ms||620)/1000)+'s cubic-bezier(.16,.72,.2,1)';
     cube.style.transform='rotateX('+(b[0]+TX+720*dieSpin)+'deg) rotateY('+(b[1]+TY+1080*dieSpin)+'deg)';
   }else{
     cube.style.transition='transform .28s ease-out';
@@ -286,12 +285,11 @@ function msg(t){var a=$('ldMsg'),b=$('ldMsg2');if(a)a.textContent=t||'';if(b)b.t
 function statusHtml(){
   if(!state)return '';
   if(state.win){
-    var me=state.win===myColor;
-    if(mode==='solo')return me?('مبروووك كسبت 🎉♥️<br>'+(who==='O'?'أشطر شطورة يا روحي 😍':'كوكو لعيب مفيش مستوى 🥱😂'))
-                           :('الموبايل كسب الجولة دي 😅<br>'+(who==='O'?'شد حيلك يا روحي 😂❤️':'شد حيلك أو هرد لك 😂'));
-    var wm=OWNER[state.win];
-    return me?('مبروووك كسبت 🎉♥️<br>'+(myMark==='O'?'أشطر شطورة يا روحي 😍':'كوكو لعيب مفيش مستوى 🥱😂'))
-             :(NM[wm]+' كسب الجولة دي 😅<br>'+(wm==='O'?'شد حيلك أو هرد لك 😂':'شد حيلك يا روحي، كوكو لعيب مفيش مستوى 😂❤️'));
+    var me=(state.win===myMark),W=state.win;
+    if(mode==='solo')return me?('مبروووك كسبت 🎉♥️<br>'+(myMark==='O'?'أشطر شطورة يا روحي 😍':'كوكو لعيب مفيش مستوى🥱😂'))
+                           :('الموبايل كسب الجولة دي 😅<br>'+(myMark==='O'?'شد حيلك يا روحي 😂❤️':'شد حيلك أو هرد لك 😂'));
+    return me?('خلّصت قطعك وكسبت 🎉♥️<br>'+(myMark==='O'?'أشطر شطورة يا روحي 😍':'كوكو لعيب مفيش مستوى🥱😂'))
+             :(NM[W]+' خلّص قطعه وكسب 😅<br>'+(W==='O'?'شد حيلك أو هرد لك 😂':'شد حيلك يا روحي، كوكو لعيب مفيش مستوى 😂❤️'));
   }
   var c=state.turn,me=(c===myColor);
   if(state.phase==='move')return me?'دورك! اختار قطعة تحركها 🐎':'دور '+nmOf(c)+'… بيحرك قطعة 🐎';
@@ -412,8 +410,8 @@ function doRoll(){
     rolling=false;
     if(el)el.classList.remove('rolling');
     render();publish();
-    if(forfeit){flash('تلات ستات ورا بعض! الدور عدّى 🎲');setTimeout(pass,1200);return}
-    if(!mv.length){flash('مفيش حركة ممكنة، الدور عدّى 😅');setTimeout(pass,1200);return}
+    if(forfeit){flash('تلات ستات ورا بعض! الدور عدّى 🎲');setTimeout(pass,700);return}
+    if(!mv.length){flash('مفيش حركة ممكنة، الدور عدّى 😅');setTimeout(pass,700);return}
     if(mv.length===1&&!(mode==='solo'&&c!==myColor)){setTimeout(function(){doMove(mv[0].i)},380)}
   },640);
   render();
@@ -422,13 +420,12 @@ function pass(){
   if(!state||state.win)return;
   nextTurn(state);state.n++;
   publish();render();
-  if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,700);
+  if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,380);
 }
-function doMove(i){
+function doMove(i,auto){
   if(!state||state.win||busy)return;
   var c=state.turn;
-  if(mode==='solo'&&c!==myColor)return;
-  if(mode!=='solo'&&c!==myColor)return;
+  if(c!==myColor&&!(mode==='solo'&&auto&&c==='G'))return;
   var mv=null,list=legal(state,c,state.die);
   for(var k=0;k<list.length;k++)if(list[k].i===i)mv=list[k];
   if(!mv)return;
@@ -444,16 +441,40 @@ function doMove(i){
     var extra=(state.die===6)||cap.length>0||toHome;
     if(extra){
       state.die=0;state.phase='roll';state.n++;publish();render();
-      if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,650);
+      if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,350);
       return;
     }
     nextTurn(state);state.n++;publish();render();
-    if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,700);
+    if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,380);
   });
   if(cap.length){flash('أكلت قطعة! 💥');sfxCap()}
   else if(toHome){flash('وصلت البيت 🏠');sfxHome()}
 }
 
+
+/* ---------- safety watchdogs (never wait forever) ---------- */
+var wSeenN=-1,wTick=0,peerStall=0;
+function aiWatch(){
+  if(mode!=='solo'||!state||state.win||state.turn!=='G'){wSeenN=-1;wTick=0;return}
+  var now=Date.now();
+  if(state.n!==wSeenN){wSeenN=state.n;wTick=now;return}
+  if(busy||rolling)return;
+  if(now-wTick<2200)return;
+  wTick=now;
+  if(state.phase==='move'){
+    var mv=legal(state,'G',state.die);
+    if(mv.length){doMove(mv[0].i,true);return}
+  }
+  if(state.phase==='roll'||state.phase==='move'){aiTurn();return}
+}
+function peerWatch(){
+  if(mode!=='online'||!state||state.win){peerStall=0;return}
+  if(state.turn===myColor||busy||rolling){peerStall=0;return}
+  peerStall+=1000;
+  if(peerStall===16000)flash('الخصم لسه بيفكر… استنى شوية أو اخرج واعمل جولة جديدة','ldHint');
+}
+setInterval(aiWatch,700);
+setInterval(peerWatch,1000);
 /* ---------- solo AI ---------- */
 function aiTurn(){
   if(mode!=='solo'||!state||state.win)return;
@@ -468,16 +489,16 @@ function aiTurn(){
     state.phase=mv.length?'move':'roll';
     rolling=true;
     var el=$('ldDie');if(el)el.classList.add('rolling');
-    renderDie(d,true);
+    renderDie(d,true,380);
     setTimeout(function(){
       rolling=false;if(el)el.classList.remove('rolling');
       render();publish();
-      if(forfeit){flash('الموبايل رمى تلات ستات، الدور عدّى');setTimeout(pass,900);return}
-      if(!mv.length){flash('الموبايل مفيش عنده حركة');setTimeout(pass,900);return}
-      setTimeout(function(){aiMove(mv)},400);
-    },620);
+      if(forfeit){flash('الموبايل رمى تلات ستات، الدور عدّى');setTimeout(pass,450);return}
+      if(!mv.length){flash('الموبايل مفيش عنده حركة');setTimeout(pass,450);return}
+      setTimeout(function(){aiMove(mv)},180);
+    },400);
     render();
-  },520);
+  },120);
 }
 function aiMove(mv){
   if(!state||state.win)return;
@@ -502,7 +523,7 @@ function aiMove(mv){
     var bs=-1e9;
     for(var i=0;i<mv.length;i++){var s=score(mv[i]);if(s>bs){bs=s;best=mv[i]}}
   } else best=mv[Math.floor(Math.random()*mv.length)];
-  doMove(best.i);
+  doMove(best.i,true);
 }
 
 /* ---------- celebration ---------- */
@@ -644,6 +665,7 @@ function renderPeer(){
   var on=Date.now()-lastPeer<14000;
   var nm=NM[who==='X'?'O':'X'];
   e.textContent=on?('🟢 '+nm+(nm==='كتكوتي'?' متصلة':' متصل')+' دلوقتي'):('🔴 '+nm+' لسه ما دخلش اللعبة');
+  var card=$('ldCodeCard');if(card&&mode==='online')card.classList.toggle('compact',on);
 }
 function recall(){try{var v=JSON.parse(localStorage.getItem('ldLast')||'null');return (v&&v.secret)?v:null}catch(e){return null}}
 function remember(sec){try{localStorage.setItem('ldLast',JSON.stringify({secret:sec,t:Date.now()}))}catch(e){}}
@@ -706,7 +728,7 @@ function startSolo(l){
   myMark=who;myColor='R';
   code=null;round=1;state=newGame(null,1);resetDisp();
   enterGame();
-  if(state.turn!=='R')setTimeout(aiTurn,700);
+  if(state.turn!=='R')setTimeout(aiTurn,380);
 }
 function leaveRoom(){
   leaveNet();forget();
@@ -765,7 +787,7 @@ function ldAgain(){
   state=newGame(sc,round);resetDisp();
   PLAY.forEach(function(c){for(var i=0;i<4;i++)disp[c][i]=-1});
   layoutAll();publish();render();
-  if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,700);
+  if(mode==='solo'&&state.turn==='G')setTimeout(aiTurn,380);
 }
 
 /* ---------- wiring ---------- */
