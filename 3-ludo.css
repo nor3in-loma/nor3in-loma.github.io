@@ -1,0 +1,70 @@
+/* ===== Ludo — nor3in-loma ===== */
+#ldOv{
+  --ld-bg1:#150b33;--ld-bg2:#2a1470;--ld-bg3:#3b1d86;
+  --ld-line:rgba(255,111,165,.26);--ld-glass:rgba(255,255,255,.05);
+  --ld-ink:#f4ecff;--ld-soft:#bfaee6;
+  --ld-pink:#ff6fa5;--ld-pink2:#ff9ec3;--ld-acc:#9a5bff;
+  font-family:Cairo,SiteEmoji,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  color:var(--ld-ink);direction:rtl;line-height:1.6;
+}
+#ldOv[open]{
+  display:flex;flex-direction:column;width:min(96%,600px);height:min(94vh,880px);
+  padding:0;margin:auto;border:1px solid rgba(255,111,165,.35);border-radius:26px;
+  background:linear-gradient(180deg,#150b33,#2a1470 60%,#3b1d86);
+  box-shadow:0 30px 80px rgba(0,0,0,.65);overflow:hidden;max-width:none;max-height:none;
+}
+#ldOv::backdrop{background:rgba(8,4,20,.74);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#ldOv *{box-sizing:border-box}
+.ld-top{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--ld-line);background:linear-gradient(180deg,rgba(255,111,165,.16),transparent)}
+.ld-top h2{flex:1;margin:0;font-size:1.1rem;font-weight:800;color:var(--ld-pink2);text-align:center}
+.ld-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(18px + env(safe-area-inset-bottom,0px));max-width:560px;width:100%;margin:0 auto}
+.ld-btn{display:block;width:100%;border:1px solid rgba(255,111,165,.35);border-radius:14px;padding:11px 16px;margin-top:10px;font:700 .97rem Cairo,SiteEmoji,system-ui,sans-serif;color:var(--ld-ink);background:rgba(255,255,255,.06);cursor:pointer;transition:transform .12s,box-shadow .2s}
+.ld-btn:active{transform:scale(.98)}
+.ld-btn.pri{background:linear-gradient(90deg,var(--ld-pink),var(--ld-acc));border:0;color:#fff;box-shadow:0 8px 22px rgba(255,111,165,.32)}
+.ld-btn[disabled]{opacity:.45;box-shadow:none;cursor:default}
+.ld-x{width:auto;margin:0;padding:7px 14px;font-size:.85rem}
+.ld-row{display:flex;gap:8px}
+.ld-row .ld-btn{margin-top:0}
+.ld-card{background:rgba(255,255,255,.05);border:1px solid var(--ld-line);border-radius:20px;padding:14px;text-align:center;margin-bottom:10px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.ld-note{color:var(--ld-soft);font-size:.87rem;margin:6px 0 0}
+.ld-hud{display:flex;gap:8px;margin:0 0 6px}
+.ld-pl{flex:1;display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:15px;border:1px solid var(--ld-line);background:rgba(255,255,255,.04);transition:.25s}
+.ld-pl.on{border-color:var(--ld-pink);box-shadow:0 0 0 1px var(--ld-pink),0 0 18px rgba(255,111,165,.45);background:linear-gradient(135deg,rgba(255,111,165,.22),rgba(154,91,255,.22))}
+.ld-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff;flex:0 0 auto;box-shadow:inset 0 -2px 6px rgba(0,0,0,.25)}
+.ld-pn{display:flex;flex-direction:column;flex:1;min-width:0;text-align:start;line-height:1.25}
+.ld-pn b{font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld-pn span{font-size:.7rem;color:var(--ld-soft)}
+.ld-home{font-size:.78rem;font-weight:800;color:var(--ld-pink2);white-space:nowrap}
+.ld-status{text-align:center;font-weight:800;font-size:1.02rem;min-height:1.9em;color:var(--ld-pink2);margin:2px 0 6px}
+.ld-status.my{animation:ldPulse 1.6s ease-in-out infinite}
+.ld-status.win{font-size:1.22rem;background:linear-gradient(90deg,#ffd86f,#ff6fa5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+@keyframes ldPulse{0%,100%{opacity:1}50%{opacity:.62}}
+.ld-wrap{position:relative;width:100%;max-width:430px;margin:0 auto;aspect-ratio:1/1;border-radius:18px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07)}
+#ldSvg{display:block;width:100%;height:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ld-pc{transition:transform .11s linear}
+.ld-pc .ld-ring,.ld-pc .ld-ring2{opacity:0;transition:opacity .18s}
+.ld-pc.can{cursor:pointer}
+.ld-pc.can .ld-ring{opacity:1;animation:ldRing 1.1s ease-in-out infinite}
+.ld-pc.can .ld-ring2{opacity:.25;animation:ldRing2 1.1s ease-in-out infinite}
+@keyframes ldRing{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes ldRing2{0%,100%{opacity:.12}50%{opacity:.35}}
+.ld-pc.back{animation:ldBack .42s ease-out}
+@keyframes ldBack{0%{opacity:1}45%{opacity:.35;transform-box:fill-box}100%{opacity:1}}
+.ld-dock{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px auto 0;max-width:430px}
+.ld-die{width:58px;height:58px;flex:0 0 auto;border-radius:14px;background:linear-gradient(150deg,#fffdf7,#e6d8ff);box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 -3px 0 rgba(90,50,150,.18);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8px;gap:2px;cursor:pointer;transition:transform .15s}
+.ld-die:active{transform:scale(.94)}
+.ld-pip{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6b45b8,#23103f);opacity:0;transform:scale(.55);transition:opacity .07s,transform .07s}
+.ld-pip.on{opacity:1;transform:scale(1)}
+#ldDie.q::after{content:'?';position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#6b45b8;opacity:.5}
+.ld-die{position:relative}
+.ld-die.rolling{animation:ldShake .58s cubic-bezier(.36,.07,.19,.97)}
+@keyframes ldShake{10%,90%{transform:translate(-2px,1px) rotate(-6deg)}20%,80%{transform:translate(3px,-2px) rotate(7deg)}30%,50%,70%{transform:translate(-4px,2px) rotate(-9deg)}40%,60%{transform:translate(4px,-1px) rotate(9deg)}}
+.ld-hint{text-align:center;color:var(--ld-soft);font-size:.84rem;min-height:1.5em;margin:6px 0 0}
+.ld-conf{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:ldFall linear forwards;pointer-events:none}
+@keyframes ldFall{to{transform:translateY(460px) rotate(560deg);opacity:.15}}
+.ld-msg{text-align:center;color:var(--ld-soft);font-size:.85rem;min-height:1.5em;margin:8px 0 0}
+@media (max-height:700px){
+  .ld-wrap{max-width:330px}
+  .ld-status{font-size:.95rem;min-height:1.7em}
+  .ld-die{width:50px;height:50px}
+}
