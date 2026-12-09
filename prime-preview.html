@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#150b33">
+<title>N ❤️ E</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#150b33; --bg2:#2a1470; --bg3:#3b1d86;
+  --pink:#ff6fa5; --pink2:#ff9ec3; --acc:#9a5bff; --gold:#f6c177;
+  --text:#f8f4ff; --mute:#c3b3e2;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%;background:var(--bg1)}
+body{
+  margin:0;height:100vh;height:100dvh;overflow:hidden;color:var(--text);
+  font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(120% 55% at 50% -12%, #5325b8 0%, rgba(83,37,184,0) 62%),
+    radial-gradient(85% 45% at 104% 2%, rgba(255,111,165,.30), rgba(255,111,165,0) 62%),
+    radial-gradient(80% 42% at -6% 102%, rgba(154,91,255,.38), rgba(154,91,255,0) 66%),
+    linear-gradient(180deg,var(--bg1) 0%, var(--bg2) 56%, var(--bg3) 100%);
+  background-color:var(--bg1);
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.aur{position:absolute;border-radius:50%;filter:blur(42px);opacity:.5;will-change:transform}
+.a1{width:300px;height:300px;top:-90px;right:-70px;background:radial-gradient(circle,rgba(255,111,165,.55),rgba(255,111,165,0) 70%);animation:drift1 22s ease-in-out infinite alternate}
+.a2{width:320px;height:320px;bottom:-110px;left:-90px;background:radial-gradient(circle,rgba(154,91,255,.55),rgba(154,91,255,0) 70%);animation:drift2 26s ease-in-out infinite alternate}
+.a3{width:240px;height:240px;top:38%;left:52%;background:radial-gradient(circle,rgba(246,193,119,.22),rgba(246,193,119,0) 70%);animation:drift1 30s ease-in-out infinite alternate-reverse}
+@keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-22px,26px,0) scale(1.12)}}
+@keyframes drift2{from{transform:translate3d(0,0,0) scale(1.06)}to{transform:translate3d(26px,-18px,0) scale(.96)}}
+#stars{position:absolute;inset:0}
+.star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.7);animation:tw 4.6s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.55}50%{opacity:.10}}
+.shoot{position:absolute;top:7%;right:-14%;width:120px;height:2px;border-radius:2px;opacity:0;
+  background:linear-gradient(270deg,#fff,rgba(255,255,255,0));transform:rotate(-28deg);animation:shoot 9s 2.4s infinite}
+.shoot.s2{top:26%;width:86px;animation-delay:6.4s;animation-duration:11s}
+@keyframes shoot{0%{opacity:0;transform:translate3d(0,0,0) rotate(-28deg)}2%{opacity:.95}12%{opacity:0;transform:translate3d(-118vw,62vw,0) rotate(-28deg)}100%{opacity:0}}
+.noise{position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.55'/></svg>")}
+
+main{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:18px 16px 16px;max-width:460px;margin:0 auto}
+header{display:flex;flex-direction:column;align-items:center;flex:none}
+.eyebrow{direction:ltr;margin:0;font:italic 600 21px/1 "Playfair Display",Georgia,serif;letter-spacing:.01em;
+  background:linear-gradient(96deg,#ffe6c9,#f6c177 45%,#ff9ec3 78%,#ffe6c9);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 16px rgba(246,193,119,.35))}
+.greet{margin:11px 0 0;padding:7px 16px;border-radius:999px;font-weight:700;font-size:13.5px;color:#fff;
+  border:1px solid rgba(255,158,195,.45);
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:0 8px 22px rgba(10,4,30,.45),inset 0 1px 0 rgba(255,255,255,.16)}
+.stage{position:relative;flex:1 1 auto;width:100%;min-height:170px;max-height:320px;margin:6px 0}
+.stage:before{content:"";position:absolute;inset:-6% -4%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(154,91,255,.16),rgba(255,111,165,.06) 55%,transparent 78%)}
+#field{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.dots{display:flex;gap:7px;flex:none;margin-top:2px}
+.dots b{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.22);transition:width .3s,background .3s}
+.dots b.on{width:18px;border-radius:4px;background:linear-gradient(90deg,var(--pink2),var(--gold))}
+.mono{margin:13px 0 0;direction:ltr;display:flex;align-items:center;justify-content:center;gap:11px;flex:none;
+  font:italic 600 52px/1 "Playfair Display",Georgia,serif;
+  background:linear-gradient(100deg,#ffd9a8 0%,#fff 30%,#ff9ec3 62%,#f6c177 100%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 20px rgba(255,111,165,.35));animation:sheen 2s .4s ease-out both}
+@keyframes sheen{from{background-position:120% 0}to{background-position:0 0}}
+.mono .h{-webkit-text-fill-color:initial;font-size:.52em;filter:drop-shadow(0 0 14px rgba(255,111,165,.9))}
+.line{margin:9px 0 0;font-size:12.5px;color:var(--mute);text-align:center;flex:none}
+.grid{width:100%;margin-top:15px;display:grid;grid-template-columns:1fr 1fr;gap:9px;flex:none}
+.tile{appearance:none;font:inherit;color:var(--text);cursor:pointer;
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:999px;border:1px solid transparent;
+  background:linear-gradient(#1d1247,#140c33) padding-box,
+             linear-gradient(135deg,rgba(255,158,195,.85),rgba(246,193,119,.35) 48%,rgba(154,91,255,.75)) border-box;
+  box-shadow:0 10px 22px rgba(6,2,20,.5),inset 0 1px 0 rgba(255,255,255,.06);
+  transition:transform .14s ease,box-shadow .14s ease}
+.tile:active{transform:scale(.955);box-shadow:0 4px 12px rgba(6,2,20,.6)}
+.tile:focus-visible{outline:2px solid var(--pink2);outline-offset:3px}
+.ico{flex:none;width:33px;height:33px;border-radius:50%;display:grid;place-items:center;font-size:16px;line-height:1;
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.20),rgba(255,255,255,.02) 70%);
+  border:1px solid rgba(246,193,119,.35);box-shadow:inset 0 0 10px rgba(255,111,165,.14)}
+.tile b{font-size:14px;font-weight:700}
+@media (max-height:700px){
+  .eyebrow{font-size:19px}
+  .mono{font-size:44px;margin-top:10px}
+  .tile{padding:6px 10px}
+  .ico{width:28px;height:28px;font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){
+  .shoot,.aur{animation:none!important}
+  .star{animation:none!important;opacity:.5}
+  .mono{animation:none!important;background-position:0 0}
+  .dots b{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="aur a1"></div><div class="aur a2"></div><div class="aur a3"></div>
+  <div id="stars"></div>
+  <i class="shoot s1"></i><i class="shoot s2"></i>
+  <div class="noise"></div>
+</div>
+<main>
+  <header>
+    <p class="eyebrow">My soulmate</p>
+    <p class="greet" id="greet">🌤️ نهارك ورد يا قلبي ✨</p>
+  </header>
+  <div class="stage"><canvas id="field" aria-hidden="true"></canvas></div>
+  <div class="dots" id="dots" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></div>
+  <h1 class="mono"><span>N</span><span class="h">❤️</span><span>E</span></h1>
+  <p class="line">يوم ما عرفنا بعض كان يوم ولادتي ❤️</p>
+  <nav class="grid" aria-label="أقسام الموقع">
+    <button class="tile" type="button"><span class="ico">🕌</span><b>أذكار</b></button>
+    <button class="tile" type="button"><span class="ico">⏳</span><b>العدّاد</b></button>
+    <button class="tile" type="button"><span class="ico">🗓️</span><b>محطاتنا</b></button>
+    <button class="tile" type="button"><span class="ico">🎂</span><b>ميلادنا</b></button>
+    <button class="tile" type="button"><span class="ico">💌</span><b>جوابات</b></button>
+    <button class="tile" type="button"><span class="ico">📸</span><b>صورنا</b></button>
+    <button class="tile" type="button"><span class="ico">🥰</span><b>أسباب</b></button>
+    <button class="tile" type="button"><span class="ico">📊</span><b>حبي</b></button>
+  </nav>
+</main>
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- greeting by time of day ---------- */
+  var greetEl = document.getElementById("greet");
+  var hr = new Date().getHours();
+  greetEl.textContent = (hr >= 18 || hr < 4) ? "✨ مساك ورد يا قلبي 🌙"
+    : (hr < 11 ? "☀️ صباحك ورد يا قلبي ✨" : "🌤️ نهارك ورد يا قلبي ✨");
+
+  /* ---------- stars ---------- */
+  var sky = document.getElementById("stars"), frag = document.createDocumentFragment();
+  for (var s = 0; s < 64; s++) {
+    var st = document.createElement("i");
+    st.className = "star";
+    st.style.left = (Math.random() * 100).toFixed(2) + "%";
+    st.style.top = (Math.random() * 100).toFixed(2) + "%";
+    st.style.opacity = (0.22 + Math.random() * 0.55).toFixed(2);
+    st.style.animationDelay = (Math.random() * 4.6).toFixed(2) + "s";
+    st.style.transform = "scale(" + (0.7 + Math.random() * 0.9).toFixed(2) + ")";
+    frag.appendChild(st);
+  }
+  sky.appendChild(frag);
+
+  /* ---------- canvas particle field ---------- */
+  var cv = document.getElementById("field");
+  var cx = cv.getContext("2d", { alpha: true });
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var W = 0, H = 0, N = 0, PX, PY, VX, VY, PR, PH;
+  var shapes = [], cur = 0, settleK = 0, last = 0, running = false, raf = 0, timer = 0;
+  var ptr = { x: -9999, y: -9999, on: false };
+
+  var PALETTE = [
+    [255, 158, 195], [255, 111, 165], [214, 176, 255],
+    [201, 162, 255], [246, 193, 119], [255, 255, 255]
+  ];
+  var WEIGHT = [0, 0, 1, 1, 2, 2, 3, 4, 5];
+  var SPR = [], SI, PA;
+
+  function makeSprite(rgb) {
+    var S = 24, c = document.createElement("canvas");
+    c.width = S; c.height = S;
+    var g = c.getContext("2d");
+    var gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    gr.addColorStop(0, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",1)");
+    gr.addColorStop(0.32, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.72)");
+    gr.addColorStop(0.68, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.20)");
+    gr.addColorStop(1, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, S, S);
+    return c;
+  }
+  for (var pi = 0; pi < PALETTE.length; pi++) SPR.push(makeSprite(PALETTE[pi]));
+
+  function pickColor() {
+    var idx = WEIGHT[(Math.random() * WEIGHT.length) | 0];
+    if (idx === 4 && Math.random() > 0.5) idx = 1;
+    return idx;
+  }
+
+  function size() {
+    var r = cv.getBoundingClientRect();
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (shapes.length) layout();
+  }
+
+  function layout() {
+    for (var i = 0; i < shapes.length; i++) {
+      var sh = shapes[i], a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+      for (var j = 0; j < sh.x.length; j++) {
+        var x = sh.x[j], y = sh.y[j];
+        if (x < a) a = x; if (x > b) b = x;
+        if (y < c) c = y; if (y > d) d = y;
+      }
+      sh.cx = (a + b) / 2; sh.cy = (c + d) / 2;
+      sh.sc = Math.min(W * 0.9 / Math.max(b - a, 1), H * 0.9 / Math.max(d - c, 1));
+    }
+  }
+
+  function heartShape() {
+    var xs = new Float32Array(N), ys = new Float32Array(N);
+    for (var i = 0; i < N; i++) {
+      var t = Math.random() * 6.2832;
+      var edge = Math.random() < 0.55;
+      var q = edge ? 1 - Math.random() * 0.05 : 0.15 + Math.random() * 0.8;
+      xs[i] = 16 * Math.pow(Math.sin(t), 3) * q * 10;
+      ys[i] = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * q * 10;
+    }
+    return { x: xs, y: ys, hue: 340, beat: true };
+  }
+
+  function textShape(lines) {
+    var c = document.createElement("canvas");
+    var w = 400, h = 220;
+    c.width = w; c.height = h;
+    var g = c.getContext("2d");
+    g.fillStyle = "#000";
+    g.textAlign = "center"; g.textBaseline = "middle"; g.direction = "ltr";
+    for (var k = 0; k < lines.length; k++) {
+      var ln = lines[k], fs = ln.z;
+      g.font = ln.style + " " + fs + "px " + ln.font;
+      var wd = g.measureText(ln.t).width;
+      if (wd > w * 0.9) { fs = fs * w * 0.9 / wd; g.font = ln.style + " " + fs + "px " + ln.font; }
+      g.fillText(ln.t, w / 2, ln.y);
+    }
+    var data = g.getImageData(0, 0, w, h).data, pts = [];
+    for (var y = 0; y < h; y += 2) {
+      for (var x = 0; x < w; x += 2) {
+        if (data[(y * w + x) * 4 + 3] > 110) pts.push((x - w / 2), (y - h / 2));
+      }
+    }
+    if (pts.length < 80) return heartShape();
+    var count = pts.length / 2, xs = new Float32Array(N), ys = new Float32Array(N);
+    for (var i = 0; i < N; i++) {
+      var p = (Math.random() * count) | 0;
+      xs[i] = pts[p * 2] + (Math.random() - 0.5) * 1.3;
+      ys[i] = pts[p * 2 + 1] + (Math.random() - 0.5) * 1.3;
+    }
+    return { x: xs, y: ys, hue: 300, beat: false };
+  }
+
+  function build() {
+    var ITAL = "italic 600", PF = '"Playfair Display",Georgia,serif';
+    shapes = [
+      textShape([{ t: "My soulmate", style: ITAL, font: PF, z: 66, y: 110 }]),
+      heartShape(),
+      textShape([{ t: "N ❤ E", style: ITAL, font: PF, z: 120, y: 110 }]),
+      textShape([{ t: "N", style: ITAL, font: PF, z: 140, y: 110 }]),
+      textShape([{ t: "E", style: ITAL, font: PF, z: 140, y: 110 }])
+    ];
+    PX = new Float32Array(N); PY = new Float32Array(N);
+    VX = new Float32Array(N); VY = new Float32Array(N);
+    PR = new Float32Array(N); PH = new Float32Array(N);
+    SI = new Uint8Array(N); PA = new Float32Array(N);
+    for (var i = 0; i < N; i++) {
+      PX[i] = Math.random() * W; PY[i] = Math.random() * H;
+      PR[i] = Math.random() < 0.12 ? 1.6 + Math.random() * 1.1 : 0.75 + Math.random() * 0.85;
+      PH[i] = Math.random() * 6.2832;
+      SI[i] = pickColor();
+      PA[i] = 0.5 + Math.random() * 0.45;
+    }
+    layout();
+    var ds = document.querySelectorAll("#dots b");
+    for (var d = 0; d < ds.length; d++) ds[d].className = d === cur ? "on" : "";
+  }
+
+  function scatter() {
+    for (var i = 0; i < N; i++) {
+      var a = Math.random() * 6.2832, f = 2 + Math.random() * 5;
+      VX[i] += Math.cos(a) * f; VY[i] += Math.sin(a) * f;
+    }
+  }
+
+  function go(n) {
+    cur = (n + shapes.length) % shapes.length;
+    scatter();
+    var ds = document.querySelectorAll("#dots b");
+    for (var d = 0; d < ds.length; d++) ds[d].className = d === cur ? "on" : "";
+  }
+
+  function auto() {
+    clearInterval(timer);
+    timer = setInterval(function () { go(cur + 1); }, 4800);
+  }
+
+  function step(k, time) {
+    var sh = shapes[cur], sx = sh.x, sy = sh.y, sc = sh.sc, ox = sh.cx, oy = sh.cy;
+    var beat = 1;
+    if (sh.beat) {
+      var b = Math.max(0, Math.sin(time * 4.8));
+      beat = 1 + b * b * b * 0.045;
+    }
+    var oxc = W / 2, oyc = H / 2;
+    for (var i = 0; i < N; i++) {
+      var tx = oxc + (sx[i] - ox) * sc * beat;
+      var ty = oyc + (sy[i] - oy) * sc * beat + Math.sin(time * 1.3 + PH[i]) * 1.2;
+      VX[i] += (tx - PX[i]) * k;
+      VY[i] += (ty - PY[i]) * k;
+      if (ptr.on) {
+        var dx = PX[i] - ptr.x, dy = PY[i] - ptr.y, d2 = dx * dx + dy * dy;
+        if (d2 < 8000) {
+          var force = (1 - d2 / 8000) * 5.2, dist = Math.sqrt(d2) || 1;
+          VX[i] += dx / dist * force; VY[i] += dy / dist * force;
+        }
+      }
+      VX[i] *= 0.87; VY[i] *= 0.87;
+      PX[i] += VX[i]; PY[i] += VY[i];
+    }
+  }
+
+  function draw() {
+    cx.clearRect(0, 0, W, H);
+    cx.globalCompositeOperation = "lighter";
+    for (var i = 0; i < N; i++) {
+      var sp = SPR[SI[i]], d = PR[i] * 2.05;
+      cx.globalAlpha = PA[i];
+      cx.drawImage(sp, PX[i] - d, PY[i] - d, d * 2, d * 2);
+    }
+    cx.globalAlpha = 1;
+    cx.globalCompositeOperation = "source-over";
+  }
+
+  function frame(now) {
+    if (!running) return;
+    var t = now / 1000;
+    if (!last) last = t;
+    var dt = Math.min(0.05, Math.max(0.001, t - last));
+    last = t;
+    var k = Math.min(0.13, 3.4 * dt) * 1.15;
+    step(k, t);
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (running || reduce) return;
+    running = true; last = 0;
+    raf = requestAnimationFrame(frame);
+  }
+  function stop() {
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  }
+
+  /* ---------- interaction ---------- */
+  function pos(e) {
+    var r = cv.getBoundingClientRect();
+    ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top;
+  }
+  cv.addEventListener("pointerdown", function (e) {
+    pos(e); ptr.on = true;
+    if (!reduce && shapes.length) { go(cur + 1); auto(); }
+  }, { passive: true });
+  cv.addEventListener("pointermove", function (e) {
+    if (ptr.on || e.pointerType === "mouse") { pos(e); ptr.on = true; }
+  }, { passive: true });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) {
+    cv.addEventListener(n, function () { ptr.on = false; }, { passive: true });
+  });
+
+  /* ---------- boot ---------- */
+  function boot() {
+    size();
+    N = (window.innerWidth < 380 ? 850 : 1000);
+    build();
+    if (reduce) {
+      for (var i = 0; i < 240; i++) step(0.12, i * 0.016);
+      draw();
+    } else {
+      start(); auto();
+    }
+  }
+
+  var fontsReady = (document.fonts && document.fonts.load)
+    ? Promise.race([
+        Promise.all([
+          document.fonts.load('italic 600 60px "Playfair Display"'),
+          document.fonts.load('700 16px "Cairo"')
+        ]),
+        new Promise(function (res) { setTimeout(res, 1600); })
+      ]).catch(function () {})
+    : Promise.resolve();
+
+  fontsReady.then(function () { setTimeout(boot, 30); });
+
+  var rt = 0;
+  window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { size(); }, 140);
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { stop(); clearInterval(timer); }
+    else if (shapes.length && !reduce) { start(); auto(); }
+  });
+})();
+</script>
+</body>
+</html>
