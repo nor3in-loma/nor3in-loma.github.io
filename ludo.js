@@ -29,7 +29,7 @@ var CLR={
  Y:{main:'#d9a238',dark:'#82600f',deep:'#b8861a',light:'#f6e8cb'}
 };
 var YARD={R:[0,0],G:[9,0],Y:[9,9],B:[0,9]};
-var FIN={R:[280,320],G:[320,280]};
+var FIN={R:[280,320],G:[320,280],Y:[360,320],B:[320,360]};
 var NM={X:'كوكو',O:'كتكوتي'};
 var ARD='٠١٢٣٤٥٦٧٨٩';
 function ar(n){return String(n).replace(/[0-9]/g,function(d){return ARD[+d]})}
@@ -38,7 +38,7 @@ function $(i){return document.getElementById(i)}
 /* ---------- geometry ---------- */
 function cellC(cx,cy){return [40+cx*40,40+cy*40]}
 function yardC(c,i){var g=YARD[c];return [20+(g[0]+1.5+(i%2)*3)*40,20+(g[1]+1.5+((i/2)|0)*3)*40]}
-function finC(c,i){var f=FIN[c];return [f[0]+[-11,11,-11,11][i],f[1]+[-10,-10,10,10][i]]}
+function finC(c,i){var f=FIN[c];return [f[0]+[-9,9,-9,9][i],f[1]+[-8,-8,8,8][i]]}
 function centerOf(c,i,p){
   if(p===-1)return yardC(c,i);
   if(p<=50){var q=RING[(START[c]+p)%52];return cellC(q[0],q[1])}
@@ -300,7 +300,7 @@ function layoutAll(){
     var xy=centerOf(c,i,p),g=groups[keyOf(c,i,p)],n=g.length,idx=0,sc=1,dx=0;
     for(var j=0;j<n;j++)if(g[j][0]===c&&g[j][1]===i)idx=j;
     if(n>1){sc=.72;dx=(idx-(n-1)/2)*15}
-    if(p===56)sc=.55;
+    if(p===56)sc=.48;
     el.setAttribute('transform','translate('+(xy[0]+dx).toFixed(1)+','+xy[1].toFixed(1)+') scale('+sc+')');
   }});
 }
@@ -489,7 +489,7 @@ function pass(){
 function doMove(i,auto){
   if(!state||state.win||busy)return;
   var c=state.turn;
-  if(c!==myColor&&!(mode==='solo'&&auto&&c==='G'))return;
+  if(c!==myColor&&!(mode==='solo'&&auto&&c===aiColor))return;
   var mv=null,list=legal(state,c,state.die);
   for(var k=0;k<list.length;k++)if(list[k].i===i)mv=list[k];
   if(!mv)return;
@@ -523,11 +523,12 @@ function aiWatch(){
   var now=Date.now();
   if(state.n!==wSeenN){wSeenN=state.n;wTick=now;return}
   if(busy||rolling)return;
-  if(now-wTick<2200)return;
+  if(now-wTick<1500)return;
   wTick=now;
   if(state.phase==='move'){
     var mv=legal(state,aiColor,state.die);
     if(mv.length){doMove(mv[0].i,true);return}
+    pass();return;
   }
   if(state.phase==='roll'||state.phase==='move'){aiTurn();return}
 }
@@ -820,7 +821,7 @@ function startJoin(sec){
 }
 function startSolo(l){
   mode='solo';lvl=l||'easy';
-  myMark=who;
+  myMark=(who==='O')?'O':'X';
   var free=COLS.filter(function(c){return c!==pickColor})[0];
   setCols(myMark==='X'?pickColor:free,myMark==='X'?free:pickColor);
   myColor=cols[myMark];
