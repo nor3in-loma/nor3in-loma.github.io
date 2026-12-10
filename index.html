@@ -3812,6 +3812,18 @@ var n=0,iv=setInterval(function(){
     if (document.hidden) { stop(); clearInterval(timer); }
     else if (shapes.length && !reduce) { start(); auto(); }
   });
+
+  /* يوقف رسم الجزيئات لما الكانفس يخرج من الشاشة (وقت السكرول) ويرجع لما يبان تاني */
+  if (window.IntersectionObserver) {
+    try {
+      new IntersectionObserver(function (es) {
+        var e = es[es.length - 1];
+        if (!e) return;
+        if (e.isIntersecting) { if (!reduce && shapes.length) start(); }
+        else stop();
+      }, { threshold: 0 }).observe(cv);
+    } catch (e) {}
+  }
 }
   var tries = 0;
   (function wait(){
