@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>معاينة · نبض</title>
+<style>
+  :root{
+    --pink:#ff6fa5; --pink2:#ff9ec3; --purple:#9a5bff; --deep:#0f0a1e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--deep);color:#fff;
+    font-family:"Cairo","Segoe UI",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden}
+  #stage{position:fixed;inset:0;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 0%,#3a1b5e 0%,#25123f 45%,var(--deep) 100%)}
+  #field{position:absolute;inset:0;width:100%;height:100%;display:block}
+  /* the upgrade: a soft light that follows the finger and breathes with the beat */
+  #light{position:absolute;top:0;left:0;width:120vmin;height:120vmin;pointer-events:none;
+    margin-left:-60vmin;margin-top:-60vmin;will-change:transform,opacity;
+    background:radial-gradient(closest-side,rgba(255,150,200,.40),rgba(154,91,255,.20) 45%,rgba(154,91,255,0) 72%);
+    mix-blend-mode:screen}
+  #halo{position:absolute;left:50%;top:50%;width:64vmin;height:64vmin;margin:-32vmin 0 0 -32vmin;
+    border-radius:50%;pointer-events:none;will-change:transform,opacity;
+    background:radial-gradient(closest-side,rgba(255,111,165,.22),rgba(154,91,255,.10) 55%,rgba(0,0,0,0) 75%)}
+  #veil{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(140% 100% at 50% 40%,rgba(0,0,0,0) 55%,rgba(6,3,14,.55) 100%)}
+  #ui{position:relative;z-index:3;min-height:100svh;display:flex;flex-direction:column;
+    align-items:center;justify-content:flex-start;padding:22px 20px 40px;text-align:center}
+  .tag{font-size:12px;font-weight:800;letter-spacing:.02em;color:#ffd9e6;
+    background:rgba(255,111,165,.14);border:1px solid rgba(255,158,195,.35);
+    padding:6px 14px;border-radius:999px;backdrop-filter:blur(6px)}
+  .kicker{margin-top:18px;font-size:15px;font-weight:700;color:#e6d8ff;opacity:.9}
+  h1{margin:10px 0 0;font-size:34px;line-height:1.25;font-weight:800;
+    background:linear-gradient(100deg,#ffd9a8 0%,#fff 28%,#ff9ec3 60%,#f6c177 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 30px rgba(255,111,165,.25)}
+  .sub{margin-top:12px;font-size:15px;line-height:1.9;color:#d9c8ff;opacity:.85;max-width:19em}
+  .hint{margin-top:auto;font-size:13px;color:#bda8e8;opacity:.75}
+  #spacer{height:58svh}
+  @media (prefers-reduced-motion:reduce){#light,#halo{display:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="field"></canvas>
+  <div id="halo"></div>
+  <div id="light"></div>
+  <div id="veil"></div>
+</div>
+<div id="ui">
+  <div class="tag">معاينة · لمسة واحدة جديدة</div>
+  <div class="kicker">جربي حرّكي صباعك على الشاشة</div>
+  <h1>نبضك هو النور</h1>
+  <div class="sub">القلب بيتنفّس، والنور بيمشي معاكي فين ما تروحي — من غير ما الحمل يزيد.</div>
+  <div id="spacer"></div>
+  <div class="hint">اسكرولي وشوفي القلب بيتقرّب منك</div>
+</div>
+<script>
+(function(){
+  var cv=document.getElementById('field'),cx=cv.getContext('2d',{alpha:true});
+  var light=document.getElementById('light'),halo=document.getElementById('halo');
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var W=0,H=0,N=900;
+  var PX,PY,VX,VY,PH,PR,SI,PA,SX,SY,SPR=[],t0=performance.now();
+  var ptr={x:-1,y:-1,on:false,tx:0,ty:0};
+  var scrollY=0, running=true;
+
+  function sprite(rgb,hot){
+    var S=26,c=document.createElement('canvas');c.width=S;c.height=S;
+    var g=c.getContext('2d'),gr=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+    gr.addColorStop(0,'rgba(255,255,255,'+(hot?1:.9)+')');
+    gr.addColorStop(.18,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',.95)');
+    gr.addColorStop(.45,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',.5)');
+    gr.addColorStop(.78,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',.12)');
+    gr.addColorStop(1,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',0)');
+    g.fillStyle=gr;g.fillRect(0,0,S,S);return c;
+  }
+  var STOPS=[[172,100,255],[222,104,234],[244,108,190],[255,118,168],[255,186,196],[255,232,190]];
+  function build(){
+    SPR=[];
+    for(var k=0;k<STOPS.length;k++)SPR.push(sprite(STOPS[k],k===0||k===STOPS.length-1));
+    PX=new Float32Array(N);PY=new Float32Array(N);VX=new Float32Array(N);VY=new Float32Array(N);
+    PH=new Float32Array(N);PR=new Float32Array(N);SI=new Uint8Array(N);PA=new Float32Array(N);
+    SX=new Float32Array(N);SY=new Float32Array(N);
+    for(var i=0;i<N;i++){
+      var t=Math.random()*6.2832,q=Math.random()<.66?1-Math.random()*.06:.2+Math.random()*.72;
+      var x=16*Math.pow(Math.sin(t),3)*q, y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*q;
+      SX[i]=x;SY[i]=y;
+      PX[i]=W/2+x*W*0.025; PY[i]=H*0.5+y*W*0.025;
+      VX[i]=0;VY[i]=0;PH[i]=Math.random()*6.28;PR[i]=1.1+Math.random()*1.9;
+      SI[i]=Math.floor(Math.random()*SPR.length);PA[i]=.35+Math.random()*.55;
+    }
+  }
+  function resize(){
+    W=cv.clientWidth;H=cv.clientHeight;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+    cx.setTransform(dpr,0,0,dpr,0,0);
+    build();
+  }
+  function frame(now){
+    if(!running)return;
+    var t=(now-t0)/1000, k=0.045;
+    var beat=1+Math.sin(t*4.2)*0.018;
+    var scale=Math.max(.72,1-Math.min(scrollY,600)/600*.22);
+    var ox=W/2,oy=H*0.5;
+    for(var i=0;i<N;i++){
+      var tx=ox+SX[i]*W*0.025*beat*scale, ty=oy+SY[i]*W*0.025*beat*scale+Math.sin(t*1.2+PH[i])*1.4;
+      VX[i]+=(tx-PX[i])*k; VY[i]+=(ty-PY[i])*k;
+      if(ptr.on){
+        var dx=PX[i]-ptr.tx,dy=PY[i]-ptr.ty,d2=dx*dx+dy*dy;
+        if(d2<7000){var f=(1-d2/7000)*4.6,dd=Math.sqrt(d2)||1;VX[i]+=dx/dd*f;VY[i]+=dy/dd*f}
+      }
+      VX[i]*=.9;VY[i]*=.9;PX[i]+=VX[i];PY[i]+=VY[i];
+    }
+    cx.clearRect(0,0,W,H);
+    cx.globalCompositeOperation='lighter';
+    for(var j=0;j<N;j++){
+      var sp=SPR[SI[j]],d=PR[j]*2;
+      cx.globalAlpha=PA[j]*(.72+.28*Math.sin(t*1.8+PH[j]));
+      cx.drawImage(sp,PX[j]-d,PY[j]-d,d*2,d*2);
+    }
+    cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+
+    // the upgrade: light follows the finger (or drifts on its own), and tightens on the beat
+    if(!ptr.on){
+      ptr.tx=W*0.5+Math.cos(t*0.5)*W*0.22;
+      ptr.ty=H*0.36+Math.sin(t*0.42)*H*0.12;
+    }
+    light.style.transform='translate3d('+ptr.tx.toFixed(1)+'px,'+ptr.ty.toFixed(1)+'px,0) scale('+(1+Math.sin(t*4.2)*0.03).toFixed(3)+')';
+    light.style.opacity=(ptr.on?0.95:0.62).toFixed(2);
+    halo.style.transform='translate3d(0,'+(-scrollY*0.12).toFixed(1)+'px,0) scale('+scale.toFixed(3)+')';
+    halo.style.opacity=(0.5+0.25*Math.sin(t*4.2)).toFixed(3);
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('pointermove',function(e){ptr.tx=e.clientX;ptr.ty=e.clientY;ptr.on=true},{passive:true});
+  window.addEventListener('pointerdown',function(e){ptr.tx=e.clientX;ptr.ty=e.clientY;ptr.on=true},{passive:true});
+  window.addEventListener('pointerleave',function(){ptr.on=false},{passive:true});
+  window.addEventListener('scroll',function(){scrollY=window.scrollY||0},{passive:true});
+  var rt=null;
+  window.addEventListener('resize',function(){if(rt)clearTimeout(rt);rt=setTimeout(resize,120)},{passive:true});
+  document.addEventListener('visibilitychange',function(){
+    running=!document.hidden;
+    if(running){t0=performance.now();requestAnimationFrame(frame)}
+  });
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    document.getElementById('light').style.display='none';
+  }
+  resize();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
