@@ -891,10 +891,11 @@ function ldStickyOk(payload){
   try{if(+localStorage.getItem('ldLastSeen')>=d.t)return null;localStorage.setItem('ldLastSeen',String(d.t))}catch(e){}
   ldShownT=d.t;d.age=age;return d;
 }
-function ldOnSticky(payload){var d=ldStickyOk(payload);if(!d||code)return;showLdPres(d.from,d.age)}
+function ldOnSticky(payload){if(window.__nlLocked&&window.__nlLocked())return;var d=ldStickyOk(payload);if(!d||code)return;showLdPres(d.from,d.age)}
 function ldOnLobby(payload){
   var d;try{d=JSON.parse(payload.toString())}catch(e){return}
   if(!d||d.type!=='here')return;
+  if(window.__nlLocked&&window.__nlLocked())return;
   if(d.id===CID||d.from===who)return;
   if(Date.now()-(d.t||0)>60000)return;
   if(code)return;
