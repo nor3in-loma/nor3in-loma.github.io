@@ -872,7 +872,7 @@ function showLdPres(from,age){
   var b=document.createElement('div');b.id='ldPres';
   b.setAttribute('style','position:fixed;top:12px;left:12px;right:12px;z-index:2147483646;padding:14px;border-radius:18px;background:linear-gradient(135deg,#34c38f,#2a8cff);color:#fff;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);font-weight:800;font-size:16px;font-family:inherit;direction:rtl');
   var tx=document.createElement('div');
-  tx.textContent=age>=60000?('🎮 '+NM[from]+(from==='O'?' دخلت':' دخل')+' لعبة اللودو '+ldAgo(age)+'!'):('🎮 '+NM[from]+' في اللعبة!');
+  tx.textContent=age>=60000?('🎮 '+NM[from]+(from==='X'?' مستنيك':' مستنياك')+' في لعبة اللودو '+ldAgo(age)+'!'):('🎮 '+NM[from]+(from==='X'?' مستنيك':' مستنياك')+' في لعبة اللودو!');
   var r=document.createElement('div');r.setAttribute('style','display:flex;gap:10px;margin-top:10px');
   var st='flex:1;padding:10px;border:0;border-radius:12px;font-weight:800;font-family:inherit;font-size:15px;';
   var j=document.createElement('button');j.type='button';j.id='ldPresGo';j.textContent='ادخل اللعبة 💜';j.setAttribute('style',st+'background:#fff;color:#1b6fd1');
