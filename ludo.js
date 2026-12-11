@@ -760,9 +760,10 @@ function celebrate(){
    ============================================================ */
 var BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 var CID='ld'+Math.random().toString(36).slice(2,10);
-var client=null,clientOk=false,brokerTry=0,connTimer=null,mqttLoading=false;
+var client=null,clientOk=false,clientBroker=-1,joinBroker=null,brokerTry=0,connTimer=null,mqttLoading=false;
 var code=null,roomId=null,cKey=null,secret=null,host=false,subbed=false,pingT=null,lastPeer=0,peerSeen=false;
 var who='X';
+var ldInvite=null,ldInviteSeen='',ldInviteRoom=null,ldInviteRenew=0;
 var LLOBBY='nor3in-loma-ld/v1/lobby',ldPresHide=null,ldPresT=null,ldLastReply=0,ldShownT=0;
 var AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -818,17 +819,21 @@ function connect(cb){
   if(client&&clientOk){cb&&cb();return}
   if(client){try{client.end(true)}catch(e){}client=null;clientOk=false}
   msg('بيوصل...');
-  var url=BROKERS[brokerTry%BROKERS.length];brokerTry++;
+  clientBroker=joinBroker===null?brokerTry%BROKERS.length:joinBroker;
+  var url=BROKERS[clientBroker];brokerTry++;
   var c=mqtt.connect(url,{clientId:'nor3in-'+CID,reconnectPeriod:2500,connectTimeout:7000,clean:true});
   client=c;
   var fired=false;
   connTimer=setTimeout(function(){
     if(fired)return;fired=true;
-    if(brokerTry<BROKERS.length*2)connect(cb);
+    if(joinBroker===null&&brokerTry<BROKERS.length*2)connect(cb);
+    else if(joinBroker!==null){leaveNet();forget();showOnly('ldMenu');msg('مش قادر أوصل للجولة دلوقتي، جرب تاني')}
     else msg('النت مش متظبط مع سيرفر اللعبة، جرب تاني بعد شوية');
   },9000);
   c.on('connect',function(){
-    if(fired)return;fired=true;clearTimeout(connTimer);
+    if(client!==c)return;
+    if(fired){clientOk=true;if(code){subscribeRoom();if(host)publish()}return}
+    fired=true;clearTimeout(connTimer);
     clientOk=true;msg('');cb&&cb();
   });
   c.on('connect',function(){
@@ -836,7 +841,7 @@ function connect(cb){
   });
   c.on('message',onMessage);
   c.on('error',function(){});
-  c.on('close',function(){clientOk=false});
+  c.on('close',function(){if(client===c){clientOk=false;subbed=false}});
 }
 function ensureClient(cb){connect(cb)}
 function subscribeRoom(){
@@ -848,14 +853,34 @@ function subscribeRoom(){
 }
 function ping(){
   if(!client||!clientOk||!roomId||!cKey)return;
+  notifyPeer();
   enc({t:'hi',cid:CID}).then(function(s){try{client.publish(topic('p'),s,{qos:0})}catch(e){}});
 }
-function notifyPeer(){}
+function inviteReady(){return !!(document.querySelector('#home.on')&&window.__nlLocked&&!window.__nlLocked())}
+function notifyPeer(){
+  if(!host||!code||!state||!subbed||peerSeen||!inviteReady()||!window.__nlLudoInvitePut||Date.now()<ldInviteRenew)return;
+  var sec=code;ldInviteRenew=Date.now()+20000;ldInviteRoom=sec;
+  window.__nlLudoInvitePut(sec,cols[myMark],clientBroker).catch(function(){if(code===sec)ldInviteRenew=Date.now()+1500});
+}
+function clearRoomNotice(){
+  var sec=ldInviteRoom;ldInviteRoom=null;ldInviteRenew=0;
+  if(sec&&window.__nlLudoInviteClear)window.__nlLudoInviteClear(sec).catch(function(){});
+}
+window.__nlLudoInviteReceive=function(d){
+  if(!inviteReady())return;
+  if(!d||d.sender!==otherMark()||d.room===code||!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{12}$/.test(d.room)||COLS.indexOf(d.color)<0||!Number.isInteger(d.broker)||!BROKERS[d.broker]){
+    if(ldInvite){ldInvite=null;hideLdPres()}
+    return;
+  }
+  if(ldInviteSeen===d.room||code||mode==='solo')return;
+  ldInvite=d;ldInviteSeen=d.room;showLdPres(d.sender,0,d);
+};
 function publish(){
   if(mode!=='online'||!code||!cKey||!client||!clientOk||!state)return;
-  var snap=JSON.parse(JSON.stringify(state));
+  var snap=JSON.parse(JSON.stringify(state)),out=topic('s'),conn=client;
   enc({t:'st',cid:CID,st:snap}).then(function(s){
-    try{client.publish(topic('s'),s,{qos:0,retain:true})}catch(e){}
+    if(!roomId||out!==topic('s')||client!==conn||!clientOk)return;
+    try{conn.publish(out,s,{qos:0,retain:true})}catch(e){}
   });
 }
 function otherMark(){return who==='X'?'O':'X'}
@@ -867,18 +892,19 @@ function announceLd(r){
   });
 }
 function hideLdPres(){var b=$('ldPres');if(b&&b.parentNode)b.parentNode.removeChild(b);if(ldPresHide){clearTimeout(ldPresHide);ldPresHide=null}}
-function showLdPres(from,age){
+function showLdPres(from,age,invite){
+  if(!invite&&ldInvite)return;
   hideLdPres();
   var b=document.createElement('div');b.id='ldPres';
-  b.setAttribute('style','position:fixed;top:12px;left:12px;right:12px;z-index:2147483646;padding:14px;border-radius:18px;background:linear-gradient(135deg,#34c38f,#2a8cff);color:#fff;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);font-weight:800;font-size:16px;font-family:inherit;direction:rtl');
+  b.setAttribute('style','position:fixed;top:12px;left:12px;right:12px;z-index:'+(invite?'2147483647':'2147483646')+';padding:14px;border-radius:18px;background:linear-gradient(135deg,#34c38f,#2a8cff);color:#fff;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);font-weight:800;font-size:16px;font-family:inherit;direction:rtl');
   var tx=document.createElement('div');
-  tx.textContent=age>=60000?('🎮 '+NM[from]+(from==='X'?' مستنيك':' مستنياك')+' في لعبة اللودو '+ldAgo(age)+'!'):('🎮 '+NM[from]+(from==='X'?' مستنيك':' مستنياك')+' في لعبة اللودو!');
+  tx.textContent=age>=60000?('🎮 '+NM[from]+(from==='X'&&invite?' مستنيكى':from==='X'?' مستنيك':' مستنياك')+' في لعبة اللودو '+ldAgo(age)+'!'):('🎮 '+NM[from]+(from==='X'&&invite?' مستنيكى':from==='X'?' مستنيك':' مستنياك')+' في لعبة اللودو!');
   var r=document.createElement('div');r.setAttribute('style','display:flex;gap:10px;margin-top:10px');
   var st='flex:1;padding:10px;border:0;border-radius:12px;font-weight:800;font-family:inherit;font-size:15px;';
   var j=document.createElement('button');j.type='button';j.id='ldPresGo';j.textContent='ادخل اللعبة 💜';j.setAttribute('style',st+'background:#fff;color:#1b6fd1');
   var x=document.createElement('button');x.type='button';x.id='ldPresX';x.textContent='تمام';x.setAttribute('style',st+'background:rgba(255,255,255,.25);color:#fff');
-  j.addEventListener('click',function(){hideLdPres();openOv()});
-  x.addEventListener('click',hideLdPres);
+  j.addEventListener('click',function(){hideLdPres();if(!invite){openOv();return}if(!inviteReady()||code)return;ldInvite=null;openOv(true);joinHostCol=invite.color;startJoin(invite.room,invite.broker)});
+  x.addEventListener('click',function(){if(invite)ldInvite=null;hideLdPres()});
   r.appendChild(j);r.appendChild(x);b.appendChild(tx);b.appendChild(r);
   ldTopHost().appendChild(b);
   ldPresHide=setTimeout(hideLdPres,age>=60000?25000:15000);
@@ -891,10 +917,10 @@ function ldStickyOk(payload){
   try{if(+localStorage.getItem('ldLastSeen')>=d.t)return null;localStorage.setItem('ldLastSeen',String(d.t))}catch(e){}
   ldShownT=d.t;d.age=age;return d;
 }
-function ldOnSticky(payload){if(window.__nlLocked&&window.__nlLocked()){if(window.__nlQueue)window.__nlQueue(function(){ldOnSticky(payload)});return}var d=ldStickyOk(payload);if(!d||code)return;showLdPres(d.from,d.age)}
+function ldOnSticky(payload){if(window.__nlLocked&&window.__nlLocked()){if(window.__nlQueue)window.__nlQueue(function(){ldOnSticky(payload)});return}if(!inviteReady())return;var d=ldStickyOk(payload);if(!d||code)return;showLdPres(d.from,d.age)}
 function ldOnLobby(payload){if(window.__nlLocked&&window.__nlLocked()){if(window.__nlQueue)window.__nlQueue(function(){ldOnLobby(payload)});return}
   var d;try{d=JSON.parse(payload.toString())}catch(e){return}
-  if(!d||d.type!=='here')return;
+  if(!inviteReady()||!d||d.type!=='here')return;
   if(d.id===CID||d.from===who)return;
   if(Date.now()-(d.t||0)>60000)return;
   if(code)return;
@@ -907,10 +933,10 @@ function onMessage(t,payload){
   if(!roomId||!cKey)return;
   if(t!==topic('s')&&t!==topic('p'))return;
   dec(payload.toString()).then(function(d){
-    if(!d||d.cid===CID)return;
+    if(!d||d.cid===CID||!roomId||t!==topic(d.t==='st'?'s':'p'))return;
     lastPeer=Date.now();renderPeer();
+    if(!peerSeen){peerSeen=true;clearRoomNotice();peerJoined()}
     if(d.t==='hi'){
-      if(!peerSeen){peerSeen=true;peerJoined()}
       if(host&&state)publish();
       return;
     }
@@ -929,9 +955,10 @@ function recall(){try{var v=JSON.parse(localStorage.getItem('ldLast')||'null');r
 function remember(sec){try{localStorage.setItem('ldLast',JSON.stringify({secret:sec,t:Date.now()}))}catch(e){}}
 function forget(){try{localStorage.removeItem('ldLast')}catch(e){}}
 function leaveNet(){
+  clearRoomNotice();
   if(pingT){clearInterval(pingT);pingT=null}
-  if(client&&roomId){try{client.publish(topic('s'),'',{qos:0,retain:true})}catch(e){}}
-  code=null;roomId=null;cKey=null;host=false;subbed=false;lastPeer=0;peerSeen=false;
+  if(host&&client&&roomId){try{client.publish(topic('s'),'',{qos:0,retain:true})}catch(e){}}
+  code=null;roomId=null;cKey=null;host=false;joinBroker=null;subbed=false;lastPeer=0;peerSeen=false;
 }
 /* ---------- colour picker ---------- */
 function loadPick(){try{var v=localStorage.getItem('ldCol');if(v&&COLS.indexOf(v)>=0)pickColor=v}catch(e){}}
@@ -964,6 +991,7 @@ function enterGame(){
   layoutAll();render();renderPeer();
 }
 function startCreate(){
+  if(code)return;
   gid++;stopAnim();fillIn=false;showTake(false);mode='online';host=true;
   myMark=who;
   var free=COLS.filter(function(c){return c!==pickColor})[0];
@@ -980,11 +1008,13 @@ function startCreate(){
     ensureClient(function(){subscribeRoom();publish();msg('')});
   }).catch(function(e){window.__lderr=String(e&&e.stack||e);msg('حصلت مشكلة في تشفير الغرفة، جرب تاني')});
 }
-function startJoin(sec){
+function startJoin(sec,broker){
   gid++;stopAnim();fillIn=false;showTake(false);
   sec=String(sec||'').trim();
   if(sec.length<8){msg('اللينك أو الكود مش مظبوط');return}
   mode='online';host=false;
+  joinBroker=Number.isInteger(broker)&&BROKERS[broker]?broker:null;
+  if(joinBroker!==null&&clientBroker!==joinBroker&&client){var old=client;client=null;clientOk=false;clearTimeout(connTimer);try{old.end(true)}catch(e){}}
   myMark=who;
   if(joinHostCol&&pickColor===joinHostCol){pickColor=COLS.filter(function(c){return c!==joinHostCol})[0];savePick();paintPick()}
   var hostCol=joinHostCol||COLS.filter(function(c){return c!==pickColor})[0];
@@ -1000,6 +1030,7 @@ function startJoin(sec){
       subscribeRoom();
       var waited=0;
       var iv=setInterval(function(){
+        if(code!==sec){clearInterval(iv);return}
         waited+=500;
         if(state){
           clearInterval(iv);
@@ -1008,7 +1039,7 @@ function startJoin(sec){
           if(cc.X!==cc.O){setCols(cc.X,cc.O);state.cols={X:cc.X,O:cc.O}}
           enterGame();msg('');publish();
         }
-        else if(waited>=12000){clearInterval(iv);msg('مفيش لعبة بالكود ده — اتأكد إن صاحب اللعبة فاتحها')}
+        else if(waited>=12000){clearInterval(iv);leaveNet();forget();showOnly('ldMenu');msg('الجولة مش متاحة، اتأكد إن صاحب اللعبة لسه فاتحها')}
       },500);
     });
   }).catch(function(){msg('الكود مش مفهوم، جرب تاني')});
@@ -1035,12 +1066,12 @@ function refreshResume(){
   if(v){b.style.display='';b.textContent='🔁 ارجع لآخر لعبة (كود '+ar(v.code)+')'}
   else b.style.display='none';
 }
-function openOv(){
+function openOv(quiet){
   try{sfxPrime()}catch(e){}
   var ov=$('ldOv');if(!ov)return;
   refreshResume();msg('');
   if(!state)showOnly('ldMenu');
-  hideLdPres();announceLd(false);if(ldPresT)clearInterval(ldPresT);
+  hideLdPres();if(!quiet)announceLd(false);if(ldPresT)clearInterval(ldPresT);
   ldPresT=setInterval(function(){var o=$('ldOv');if(o&&o.open)announceLd(false);else{clearInterval(ldPresT);ldPresT=null}},20000);
   if(!ov.open){try{ov.showModal()}catch(e){ov.setAttribute('open','')}}
   requestAnimationFrame(function(){measure();if(!busy)layoutAll()});
@@ -1126,8 +1157,8 @@ function bind(){
     }
   });
   var ov=$('ldOv');
-  if(ov)ov.addEventListener('close',function(){if(mode==='solo'){mode='menu';state=null;showOnly('ldMenu')}});
-  setInterval(function(){if(code)renderPeer()},5000);
+  if(ov)ov.addEventListener('close',function(){if(mode==='solo'){mode='menu';state=null;showOnly('ldMenu')}else if(code)leaveRoom()});
+  setInterval(function(){if(code)renderPeer();if(ldInvite&&!inviteReady()){ldInviteSeen='';ldInvite=null;hideLdPres()}},1000);
   document.addEventListener('pointerdown',function(){
     var now=Date.now();
     if(busy&&now-busyAt>1200){

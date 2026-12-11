@@ -2561,11 +2561,31 @@ function recStop(send){
   recSend=!!send;
   if(rec&&rec.state!=="inactive")rec.stop();else recUi(false);
 }
+function initLudoInvites(){
+  var pending=false;
+  window.__nlLudoInvitePut=function(room,color,broker){
+    if(!sess)return Promise.reject();
+    return rest("POST","ludo_invites?on_conflict=sender",{sender:sess.who,room:room,color:color,broker:broker,expires_at:new Date(Date.now()+60000).toISOString()}).then(function(r){if(!r.ok)throw Error("Ludo invite unavailable")});
+  };
+  window.__nlLudoInviteClear=function(room){
+    if(!sess)return Promise.resolve();
+    return rest("DELETE","ludo_invites?sender=eq."+sess.who+"&room=eq."+encodeURIComponent(room),null,true);
+  };
+  function check(){
+    if(pending||!sess||document.hidden||!document.querySelector('#home.on')||!window.__nlLocked||window.__nlLocked()||!window.__nlLudoInviteReceive)return;
+    pending=true;
+    rest("GET","ludo_invites?select=sender,room,color,broker&sender=eq."+other()+"&limit=1").then(function(r){if(!r.ok)throw Error("Ludo invites unavailable");return r.json()}).then(function(a){window.__nlLudoInviteReceive(a[0]||null)}).catch(function(){}).finally(function(){pending=false});
+  }
+  setInterval(check,4000);
+  document.addEventListener("visibilitychange",check);
+  check();
+}
 function chatInit(){
   initPrivateSong();
   initPrivateYunus89();
   if($("chatFab"))return;
   chatBuild();
+  initLudoInvites();
   chatSync();
   setInterval(chatSync,4000);
   document.addEventListener("visibilitychange",function(){if(visible())chatSync()});
@@ -3155,7 +3175,7 @@ var n=0,iv=setInterval(function(){
 <script src="clip3.js"></script>
 <script src="song4.js"></script>
 <link rel="stylesheet" href="ludo.css?v=11"><script src="ludo-sfx.js?v=4"></script>
-<script src="ludo.js?v=23"></script>
+<script src="ludo.js?v=24"></script>
 <script id="hifz-inline">
 (function () {
   var BTN_ID = 'hifzBtn';
