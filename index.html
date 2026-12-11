@@ -1977,6 +1977,9 @@ function fetchMedia(path){
   p.catch(function(){delete blobCache[path]});
   blobCache[path]=p;return p;
 }
+function initPrivateYunus89(){
+  window.nlFetchYunus89=function(){return fetchMedia("1-ayah-yunus-89.m4a")};
+}
 function initPrivateSong(){
   var a=$("clip5Audio"),b=$("clip5Play"),st=$("clip5Stat"),loading=false;
   if(!a||a.dataset.ready)return;
@@ -2560,6 +2563,7 @@ function recStop(send){
 }
 function chatInit(){
   initPrivateSong();
+  initPrivateYunus89();
   if($("chatFab"))return;
   chatBuild();
   chatSync();
@@ -3139,7 +3143,7 @@ var n=0,iv=setInterval(function(){
 })();
 </script>
 <link rel="stylesheet" href="mushaf.css"><script src="clip.js"></script>
-<script src="clip2.js?v=9"></script>
+<script src="clip2.js?v=10"></script>
 <script src="clip3.js"></script>
 <script src="song4.js"></script>
 <link rel="stylesheet" href="ludo.css?v=11"><script src="ludo-sfx.js?v=4"></script>
