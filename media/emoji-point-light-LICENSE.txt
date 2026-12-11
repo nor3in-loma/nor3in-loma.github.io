@@ -1,0 +1,5 @@
+Pointing at the viewer, light skin tone, from Twemoji.
+Copyright Twitter, Inc. and other contributors.
+Source: https://github.com/jdecked/twemoji/blob/main/assets/svg/1faf5-1f3fb.svg
+License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+The SVG is unmodified.
