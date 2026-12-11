@@ -2775,7 +2775,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     var p={};f.formatToParts(new Date()).forEach(function(x){if(x.type!=='literal')p[x.type]=x.value});
     return p;
   }
+  function canAlert(){
+    return !document.hidden&&!!document.querySelector('#home.on')&&typeof window.__nlLocked==='function'&&!window.__nlLocked();
+  }
   function show(w,pn){
+    if(!canAlert())return;
     if(!el){
       el=document.createElement('div');el.id='prAlert';el.setAttribute('role','alert');
       el.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:0;right:0;margin:0 auto;width:min(88%,360px);z-index:100000;box-sizing:border-box;padding:14px 16px;border-radius:18px;text-align:center;direction:rtl;font-family:inherit;font-weight:800;font-size:1.15rem;line-height:1.6;color:#fff;background:linear-gradient(155deg,#22d191,#13ad74 45%,#0a8a5b);border:1px solid rgba(255,255,255,.3);box-shadow:0 14px 30px -10px rgba(0,0,0,.55);transition:transform .35s ease-out,opacity .35s;transform:translateY(-30px);opacity:0;cursor:pointer;display:none';
@@ -2807,6 +2811,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   function fired(){try{return JSON.parse(localStorage.getItem('prAlertDone')||'[]')}catch(e){return []}}
   var memDone={};
   function check(){
+    if(!canAlert()){
+      if(el&&el.style.opacity==='1'){clearTimeout(hideT);clearTimeout(ph2);el.style.opacity='0';el.style.display='none'}
+      return;
+    }
     var w=who();if(!w)return;
     var n=now(),k=n.year+'-'+n.month+'-'+n.day,nm=(+n.hour)*60+(+n.minute);
     var c;try{c=JSON.parse(localStorage.getItem(KEYS[w])||'null')}catch(e){return}
@@ -2824,7 +2832,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
   }
   setInterval(check,3000);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
+  document.addEventListener('visibilitychange',check);
   window.addEventListener('focus',check);
   window.addEventListener('pageshow',check);
   window.addEventListener('online',check);
