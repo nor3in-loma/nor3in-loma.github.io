@@ -215,6 +215,17 @@ Error generating stack: `+i.message+`
     </div>
   </section>
 
+  <section class="sec" id="sec-clip5">
+    <div class="player on" id="clip5Player">
+      <audio id="clip5Audio" preload="none"></audio>
+      <div class="pb">
+        <button class="pp" id="clip5Play" type="button" aria-label="تشغيل أو إيقاف">▶</button>
+        <div class="pm"><div class="pt">روحى تستاهل ♥️</div><div class="ps" id="clip5Stat" role="status">اضغط للتشغيل</div><div class="bar" id="clip5Bar" style="cursor:pointer"><i id="clip5Fill"></i></div></div>
+        <div class="disc">🎧</div>
+      </div>
+    </div>
+  </section>
+
   <section class="sec" id="sec-dhikr">
     <h2>🕌 أذكار وقرآن</h2>
     <div class="card">
@@ -1966,6 +1977,30 @@ function fetchMedia(path){
   p.catch(function(){delete blobCache[path]});
   blobCache[path]=p;return p;
 }
+function initPrivateSong(){
+  var a=$("clip5Audio"),b=$("clip5Play"),st=$("clip5Stat"),loading=false;
+  if(!a||a.dataset.ready)return;
+  if(!window.initClipCard){setTimeout(initPrivateSong,100);return}
+  a.dataset.ready="1";
+  var path="1-liky.m4a";
+  b.addEventListener("click",function(e){
+    if(a.hasAttribute("src"))return;
+    e.stopImmediatePropagation();
+    if(loading)return;
+    loading=true;st.textContent="جاري تحميل الصوت…";
+    fetchMedia(path).then(function(url){
+      loading=false;a.src=url;b.click();
+      if(a.paused)st.textContent="اضغط للتشغيل";
+    }).catch(failed);
+  });
+  function failed(){
+    loading=false;
+    if(a.hasAttribute("src")){a.removeAttribute("src");a.load();delete blobCache[path]}
+    st.textContent="الصوت متحمّلش، دوسي تاني عشان تجربي.";
+  }
+  a.addEventListener("error",function(){if(a.hasAttribute("src"))failed()});
+  window.initClipCard({audio:"clip5Audio",play:"clip5Play",fill:"clip5Fill",bar:"clip5Bar",stat:"clip5Stat"});
+}
 function uploadMedia(blob,mime,ext){
   var path=sess.who+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
   return tok().then(function(t){
@@ -2524,6 +2559,7 @@ function recStop(send){
   if(rec&&rec.state!=="inactive")rec.stop();else recUi(false);
 }
 function chatInit(){
+  initPrivateSong();
   if($("chatFab"))return;
   chatBuild();
   chatSync();
