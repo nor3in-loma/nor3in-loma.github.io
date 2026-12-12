@@ -1750,6 +1750,12 @@ function rest(method,path,body,keep){
     return fetch(SB+"/rest/v1/"+path,{method:method,keepalive:!!keep,headers:{"apikey":KEY,"Authorization":"Bearer "+t,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=representation"},body:body?JSON.stringify(body):undefined,cache:"no-store"});
   });
 }
+window.nlKahfRpc=function(name,body){
+  var key=chatCacheKey(sess);
+  if(!sameChatSession(key)||!navigator.onLine)return Promise.resolve(false);
+  if(name!=="mark_kahf_read"&&name!=="kahf_read_today")return Promise.resolve(false);
+  return rest("POST","rpc/"+name,body||{}).then(function(r){return r.ok?r.json():false}).then(function(result){return sameChatSession(key)&&result===true;}).catch(function(){return false;});
+};
 function ago(ms){
   var m=Math.floor(ms/60000);
   if(m<1)return "نشط من أقل من دقيقة";
@@ -3196,79 +3202,72 @@ var n=0,iv=setInterval(function(){
 },400);
 })();
 </script>
-<style>body:not(.nlRev) #kahfNot{display:none!important}</style>
+<style>body:not(.nlRev) #kahfNot{display:none!important} #kahfDone{width:100%;margin:12px 0}</style>
 <script>
 (function(){
  "use strict";
- function $(i){return document.getElementById(i)}
+ var fmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",weekday:"short",year:"numeric",month:"2-digit",day:"2-digit"});
+ var viewed=0, lastSync=0, syncing=false;
+ function $(id){return document.getElementById(id)}
  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
- function who(){try{var s=JSON.parse(localStorage.getItem("nlSess")||"null");return s&&s.who==="X"?"X":"O"}catch(e){return"O"}}
- var EVERY=2*60*60*1000, memory={}, pending=null;
- function dayKey(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
- function key(){return "kahfReminder_"+who()}
- function load(k,day){
-   var v=memory[k];
-   try{v=JSON.parse(localStorage.getItem(k))||v}catch(e){}
-   return v&&v.day===day?v:{day:day,first:null,slot:-1,read:false};
+ function account(){try{var s=JSON.parse(localStorage.getItem("nlSess")||"null");return s&&/^[XO]$/.test(s.who)?s.who:null}catch(e){return null}}
+ function today(){var p={};fmt.formatToParts(new Date()).forEach(function(o){p[o.type]=o.value});return {friday:p.weekday==="Fri",day:p.year+"-"+p.month+"-"+p.day}}
+ function storageKey(who){return "kahfCompleted_v2_"+who}
+ function read(who,day){try{return localStorage.getItem(storageKey(who))===day}catch(e){return false}}
+ function closePush(){if(!navigator.serviceWorker)return;navigator.serviceWorker.getRegistration().then(function(reg){if(reg)return reg.getNotifications({tag:"kahf-friday"})}).then(function(ns){(ns||[]).forEach(function(n){n.close()})}).catch(function(){})}
+ function pendingKey(who){return "kahfPending_v2_"+who}
+ function pending(who,day){try{return localStorage.getItem(pendingKey(who))===day}catch(e){return false}}
+ function syncRead(who,d,force){
+   if(syncing||!navigator.onLine||typeof window.nlKahfRpc!=="function"||(!force&&Date.now()-lastSync<60000))return;
+   syncing=true;lastSync=Date.now();
+   var wasPending=pending(who,d.day);
+   window.nlKahfRpc(wasPending?"mark_kahf_read":"kahf_read_today",wasPending?{p_friday:d.day}:{}).then(function(done){
+     if(!done||account()!==who||today().day!==d.day)return;
+     try{localStorage.setItem(storageKey(who),d.day);if(wasPending)localStorage.removeItem(pendingKey(who));}catch(e){}
+     var b=$("kahfDone");if(b)b.remove();closePush();removeCard();
+   }).finally(function(){syncing=false;if(!wasPending&&pending(who,d.day))syncRead(who,d,true);});
  }
- function save(k,v){memory[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
- document.addEventListener("nl:quran-rendered",function(e){
-   var now=new Date(),ov=$("quranOv");
-   if(e.detail!==18||!pending||pending.key!==key()||pending.day!==dayKey(now)||now.getDay()!==5||!ov||!ov.classList.contains("on"))return;
-   var v=load(pending.key,pending.day);v.read=true;save(pending.key,v);pending=null;check();
- });
- function openKahf(){
-   var qb=$("quranBtn");if(!qb)return;
-   qb.click();
-   if(window.__quranGoSurah){setTimeout(function(){try{window.__quranGoSurah(18)}catch(e){}},120);return}
-   setTimeout(function(){
-     var body=$("quranBody");if(!body)return;
-     var inp=body.querySelector(".q-search");
-     if(inp){inp.value="الكهف";inp.dispatchEvent(new Event("input",{bubbles:true}))}
-     setTimeout(function(){
-       body.querySelectorAll(".q-list button").forEach(function(b){if(b.textContent.indexOf("الكهف")>=0)b.click()});
-     },400);
-   },700);
- }
- function show(){
+ function record(who,day){try{localStorage.setItem(storageKey(who),day);localStorage.setItem(pendingKey(who),day)}catch(e){}closePush();syncRead(who,today(),true);}
+ function removeCard(){var w=$("kahfNot");if(w)w.remove()}
+ function showCard(who){
    if($("kahfNot"))return;
    var w=el("div","");w.id="kahfNot";
-   var x=el("button","kt-nx","✕");x.type="button";x.setAttribute("aria-label","إغلاق");
-   var c=el("div","kt-ncard");
-   var ic=el("div","kt-nic","📖");ic.setAttribute("aria-hidden","true");
-   var bd=el("div","kt-nbd");
-   var hd=el("div","kt-nhd");
+   var c=el("div","kt-ncard"),ic=el("div","kt-nic","📖"),bd=el("div","kt-nbd"),hd=el("div","kt-nhd");
+   ic.setAttribute("aria-hidden","true");
    hd.appendChild(el("b","","تذكير الجمعة 🕌"));
-   hd.appendChild(el("span","","الآن"));
-   var tx=el("div","kt-ntx",who()==="X"?"متنساش سورة الكهف 🤍":"متنسيش سورة الكهف 🤍");
-   var btn=el("button","kt-ncta",who()==="X"?"📖 لو حابب تقرأ دلوقتي":"📖 لو حابة تقري دلوقتي");
-   btn.type="button";
-   function dismiss(){w.classList.add("out");setTimeout(function(){w.remove()},350)}
-   btn.addEventListener("click",function(){pending={key:key(),day:dayKey(new Date())};dismiss();openKahf()});
-   x.addEventListener("click",dismiss);
-   bd.appendChild(hd);bd.appendChild(tx);bd.appendChild(btn);
-   c.appendChild(ic);c.appendChild(bd);
-   c.appendChild(x);w.appendChild(c);
-   document.body.appendChild(w);
+   var tx=el("div","kt-ntx",who==="X"?"متنساش سورة الكهف 🤍":"متنسيش سورة الكهف 🤍");
+   var go=el("button","kt-ncta",who==="X"?"📖 اقرأ سورة الكهف":"📖 اقرئي سورة الكهف");
+   go.type="button";go.addEventListener("click",function(){
+     var q=$("quranBtn");if(!q)return;q.click();
+     if(window.__quranGoSurah)window.__quranGoSurah(18);
+     if($("quranOv")?.open)removeCard();
+   });
+   bd.append(hd,tx,go);c.append(ic,bd);w.append(c);document.body.append(w);
  }
  function check(){
-   var now=new Date(), day=dayKey(now), k=key(), v=load(k,day), w=$("kahfNot");
-   if(now.getDay()!==5||v.read||!document.body.classList.contains("nlRev")){
-     if(w)w.remove();
-     if(now.getDay()!==5||v.read)pending=null;
-     return;
-   }
-   if(document.hidden||!$("quranBtn")||$("quranOv")?.classList.contains("on"))return;
-   var t=now.getTime(), slot=v.first===null?0:Math.floor((t-v.first)/EVERY);
-   if(slot<=v.slot)return;
-   if(v.first===null)v.first=t;
-   v.slot=slot;save(k,v);if(!w)show();
+   var who=account(), d=today(),ov=$("quranOv"), unlocked=document.body.classList.contains("nlRev");
+   if(unlocked&&who&&d.friday&&!document.hidden&&(!read(who,d.day)||pending(who,d.day)))syncRead(who,d,false);
+   if(!unlocked||!who||!d.friday||read(who,d.day)||document.hidden||ov?.open){removeCard();return;}
+   showCard(who);
  }
- $("quranOv")?.addEventListener("close",function(){pending=null;check()});
+ document.addEventListener("nl:quran-rendered",function(e){
+   viewed=e.detail;
+   var who=account(),d=today();
+   if(viewed!==18||!d.friday||!who||read(who,d.day))return;
+   requestAnimationFrame(function(){
+     if(viewed!==18||$("kahfDone")||!$("quranOv")?.open)return;
+     var root=$("quranBody"), nav=root?.querySelector(".q-nav");if(!root)return;
+     var btn=el("button","btn pri","✅ تمت القراءة");btn.id="kahfDone";btn.type="button";
+     btn.onclick=function(){var now=today();if(viewed!==18||account()!==who||now.day!==d.day||!now.friday)return;record(who,d.day);btn.remove();check();};
+     if(nav)nav.before(btn);else root.append(btn);
+   });
+ });
+ $("quranOv")?.addEventListener("close",function(){viewed=0;check()});
  document.addEventListener("visibilitychange",check);
  window.addEventListener("pageshow",check);
- window.addEventListener("storage",function(e){if(e.key===key())check()});
- setInterval(check,5000);setTimeout(check,1500);
+ window.addEventListener("online",function(){lastSync=0;check()});
+ window.addEventListener("storage",check);
+ setInterval(check,2500);setTimeout(check,500);
 })();
 </script>
 <link rel="stylesheet" href="mushaf.css"><script src="clip.js"></script>
