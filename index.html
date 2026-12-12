@@ -1741,7 +1741,7 @@ function gate(){
   var p1=document.createElement("input");p1.type="password";p1.id="nlPw";p1.placeholder="الباسورد";p1.autocomplete="current-password";p1.setAttribute("style",inp);
   var p2=document.createElement("input");p2.type="password";p2.id="nlPw2";p2.placeholder="اكتب الباسورد تاني";p2.autocomplete="new-password";p2.setAttribute("style",inp+"display:none");
   var go=document.createElement("button");go.type="button";go.id="nlGo";go.textContent="دخول";
-  go.setAttribute("style",st+"width:100%;background:linear-gradient(135deg,#ff6fa5,#9a5bff);color:#fff;border:0");
+  go.setAttribute("style",st+"width:100%;box-sizing:border-box;background:linear-gradient(135deg,#ff6fa5,#9a5bff);color:#fff;border:0");
   var er=document.createElement("div");er.id="nlErr";er.setAttribute("style","min-height:22px;margin:10px 0;color:#ffb3c8;font-weight:700;font-size:14px");
   try{if(localStorage.getItem("nlKick")){localStorage.removeItem("nlKick");er.textContent="الحساب اتفتح من جهاز تاني، فاتخرجت من هنا 📵"}}catch(e){}
   var tg=document.createElement("button");tg.type="button";tg.id="nlToggle";tg.textContent="أول مرة؟ اعمل حسابك";
