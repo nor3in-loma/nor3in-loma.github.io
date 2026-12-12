@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>My Soulmate🫂♥️ — بدون إنترنت</title>
+<style>
+@font-face{font-family:Hafs;src:url(./UthmanicHafs.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:radial-gradient(ellipse at 55% 30%,#512986,#281849 75%);color:#fff7fd;font-family:inherit,system-ui,sans-serif;padding:16px;display:flex;justify-content:center}
+main{width:100%;max-width:460px}
+.badge{display:inline-block;background:#faadde;color:#31144a;font-weight:800;border-radius:999px;padding:4px 12px;font-size:13px}
+h1{font-size:20px;margin:10px 0 4px;direction:ltr;text-align:right}
+.note{color:#e8d1ef;font-size:13px;margin-bottom:14px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{flex:1;min-height:44px;border-radius:12px;border:1px solid #b37abb;background:#ffffff13;color:#ffe0f4;font-weight:700;font-size:15px;cursor:pointer}
+nav button.on{background:#faadde;color:#31144a;border-color:transparent}
+section{display:none;background:#ffffff10;border:1px solid #875c9b;border-radius:16px;padding:14px}
+section.on{display:block}
+#tasTap{width:150px;height:150px;border-radius:50%;border:3px dashed #faadde;background:#faadde22;color:#fff;font-size:40px;font-weight:800;display:block;margin:14px auto;cursor:pointer}
+.tasRow{display:flex;justify-content:space-between;align-items:center;color:#e8d1ef;font-size:14px;margin-top:8px}
+.tasRow button{background:#ffffff18;color:#ffe0f4;border:1px solid #b37abb;border-radius:10px;padding:6px 12px;cursor:pointer;font-weight:700}
+.dh{border-bottom:1px solid #875c9b55;padding:10px 2px}
+.dh p{font-size:16px;line-height:1.9}
+.dh .c{color:#faadde;font-weight:700;font-size:13px}
+.dh button{background:#ffffff18;color:#ffe0f4;border:1px solid #b37abb;border-radius:10px;padding:4px 12px;cursor:pointer;font-weight:700;margin-top:4px}
+select{width:100%;padding:10px;border-radius:10px;border:1px solid #b689c0;background:#261138;color:#fff;font-size:15px;margin-bottom:10px}
+.q{font-family:Hafs,serif;font-size:22px;line-height:2.2;text-align:justify}
+.q .n{color:#faadde;font-size:15px}
+.bas{font-family:Hafs,serif;text-align:center;font-size:22px;color:#ffe0f4;margin-bottom:8px}
+</style></head><body><main>
+<span class="badge">بدون إنترنت</span>
+<h1>My Soulmate🫂♥️</h1>
+<p class="note">الأقسام دي شغالة من غير نت. الشات وباقي التطبيق بيرجعوا أول ما النت يشتغل.</p>
+<nav><button class="on" data-v="tas">السبحة</button><button data-v="adh">أذكار</button><button data-v="qur">القرآن</button></nav>
+<section id="tas" class="on">
+<button id="tasTap">٠</button>
+<div class="tasRow"><span>الهدف: <b id="tasTarget">٣٣</b></span><span><button data-t="33">٣٣</button> <button data-t="100">١٠٠</button> <button id="tasReset">تصفير</button></span></div>
+</section>
+<section id="adh"></section>
+<section id="qur">
+<select id="surahSel"></select>
+<div class="bas" id="qBas"></div>
+<div class="q" id="qBody"></div>
+</section>
+</main>
+<script>
+var AR='٠١٢٣٤٥٦٧٨٩';function ar(n){return String(n).replace(/\d/g,function(d){return AR[+d]})}
+var nav=document.querySelectorAll('nav button');
+nav.forEach(function(b){b.addEventListener('click',function(){nav.forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('section').forEach(function(s){s.classList.toggle('on',s.id===b.dataset.v)})})});
+// tasbeeh
+var count=0,target=33;try{count=+localStorage.getItem('offTas')||0;target=+localStorage.getItem('offTasT')||33}catch(e){}
+var tap=document.getElementById('tasTap'),tg=document.getElementById('tasTarget');
+function drawT(){tap.textContent=ar(count);tg.textContent=ar(target);try{localStorage.setItem('offTas',count);localStorage.setItem('offTasT',target)}catch(e){}}
+tap.addEventListener('click',function(){count++;if(count>=target){count=0;try{navigator.vibrate&&navigator.vibrate([40,30,40])}catch(e){}}else{try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}drawT()});
+document.getElementById('tasReset').addEventListener('click',function(){count=0;drawT()});
+document.querySelectorAll('[data-t]').forEach(function(b){b.addEventListener('click',function(){target=+b.dataset.t;count=0;drawT()})});
+drawT();
+// adhkar (generic morning/evening adhkar, non-personal)
+var ADH=[['أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ',1],['بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',1],['سُبْحَانَ اللَّهِ',33],['الْحَمْدُ لِلَّهِ',33],['اللَّهُ أَكْبَرُ',34],['لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ',100],['أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ',100],['اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَىٰ نَبِيِّنَا مُحَمَّدٍ',10]];
+var adhEl=document.getElementById('adh');
+ADH.forEach(function(a,i){var d=document.createElement('div');d.className='dh';var done=0;
+d.innerHTML='<p></p><span class="c"></span><br><button>سبّحت</button>';
+d.querySelector('p').textContent=a[0];
+var c=d.querySelector('.c');function dr(){c.textContent=ar(done)+' / '+ar(a[1]);if(done>=a[1])c.textContent='تقبّل الله ✓'}
+d.querySelector('button').addEventListener('click',function(){if(done<a[1])done++;dr()});dr();adhEl.appendChild(d)});
+// quran reader
+var NAMES=['الفاتحة','البقرة','آل عمران','النساء','المائدة','الأنعام','الأعراف','الأنفال','التوبة','يونس','هود','يوسف','الرعد','إبراهيم','الحجر','النحل','الإسراء','الكهف','مريم','طه','الأنبياء','الحج','المؤمنون','النور','الفرقان','الشعراء','النمل','القصص','العنكبوت','الروم','لقمان','السجدة','الأحزاب','سبأ','فاطر','يس','الصافات','ص','الزمر','غافر','فصلت','الشورى','الزخرف','الدخان','الجاثية','الأحقاف','محمد','الفتح','الحجرات','ق','الذاريات','الطور','النجم','القمر','الرحمن','الواقعة','الحديد','المجادلة','الحشر','الممتحنة','الصف','الجمعة','المنافقون','التغابن','الطلاق','التحريم','الملك','القلم','الحاقة','المعارج','نوح','الجن','المزمل','المدثر','القيامة','الإنسان','المرسلات','النبأ','النازعات','عبس','التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق','الأعلى','الغاشية','الفجر','البلد','الشمس','الليل','الضحى','الشرح','التين','العلق','القدر','البينة','الزلزلة','العاديات','القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون','الكوثر','الكافرون','النصر','المسد','الإخلاص','الفلق','الناس'];
+var sel=document.getElementById('surahSel');
+NAMES.forEach(function(n,i){var o=document.createElement('option');o.value=i;o.textContent=ar(i+1)+'. '+n;sel.appendChild(o)});
+var Q=null;
+function renderS(i){if(!Q)return;var s=Q[i];document.getElementById('qBas').textContent=i===0||i===8?'':'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+document.getElementById('qBody').innerHTML=s.map(function(a,j){return a+' <span class="n">﴿'+ar(j+1)+'﴾</span>'}).join(' ')}
+sel.addEventListener('change',function(){renderS(+sel.value)});
+import('./quran-rnxPVaV1.js').then(function(m){Q=m.default;renderS(0)}).catch(function(){document.getElementById('qBody').textContent='القرآن محتاج أول فتحة بالنت.'});
+</script></body></html>
