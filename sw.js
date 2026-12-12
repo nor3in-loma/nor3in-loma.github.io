@@ -1,7 +1,7 @@
 // My Soulmate PWA service worker.
 // Offline shell = a separate minimal non-personal view ONLY. The full site HTML
 // and personal assets are never cached. Bump VERSION when the offline shell changes.
-const VERSION = 'mysoulmate-v2';
+const VERSION = 'mysoulmate-v3';
 const CORE = [
   './offline.html',
   './quran-rnxPVaV1.js',
@@ -46,12 +46,22 @@ self.addEventListener('fetch', (e) => {
   // Anything else (full site assets, personal media): network only, never cached.
 });
 
-// Push: payload is never trusted for content. Always show the same generic
-// notification; the tag collapses repeats so one event never alerts twice.
+// Push: show the server's generic title/body/tag when present (chat alert or
+// daily wird reminder); fall back to the generic chat text. No chat content
+// is ever carried or displayed. The tag collapses repeats of the same event.
 self.addEventListener('push', (e) => {
-  e.waitUntil(self.registration.showNotification('My Soulmate', {
-    body: 'عندك رسالة جديدة ♥️',
-    tag: 'new-message',
+  const n = { title: 'My Soulmate', body: 'عندك رسالة جديدة ♥️', tag: 'new-message' };
+  try {
+    const d = e.data ? e.data.json() : null;
+    if (d && typeof d === 'object') {
+      if (typeof d.title === 'string' && d.title) n.title = d.title;
+      if (typeof d.body === 'string' && d.body) n.body = d.body;
+      if (typeof d.tag === 'string' && d.tag) n.tag = d.tag;
+    }
+  } catch (err) {}
+  e.waitUntil(self.registration.showNotification(n.title, {
+    body: n.body,
+    tag: n.tag,
     renotify: false,
     icon: './icon-192.png',
     badge: './icon-192.png',
