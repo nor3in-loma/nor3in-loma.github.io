@@ -11,11 +11,12 @@
     return 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator;
   }
   function narrow(){ try { return matchMedia('(max-width: 420px)').matches; } catch (e) { return false; } }
+  var BELL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2.5px"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
   function setState(text, disabled, on) {
     if (!btn) return;
     btn.setAttribute('aria-label', text);
-    if (narrow()) text = on ? '🔔✓' : (disabled ? '🔔✕' : '🔔');
-    btn.textContent = text;
+    var label = text.replace(/^[^ ]+ /, '');
+    btn.innerHTML = narrow() ? (BELL + (on ? '<b style="font-size:11px">✓</b>' : (disabled ? '<b style="font-size:11px">✕</b>' : ''))) : (BELL + ' ' + label);
     btn.disabled = !!disabled;
     btn.style.opacity = disabled ? '.55' : '1';
     btn.dataset.on = on ? '1' : '';
