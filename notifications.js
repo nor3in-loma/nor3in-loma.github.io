@@ -10,8 +10,11 @@
   function supported() {
     return 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator;
   }
+  function narrow(){ try { return matchMedia('(max-width: 420px)').matches; } catch (e) { return false; } }
   function setState(text, disabled, on) {
     if (!btn) return;
+    btn.setAttribute('aria-label', text);
+    if (narrow()) text = on ? '🔔✓' : (disabled ? '🔔✕' : '🔔');
     btn.textContent = text;
     btn.disabled = !!disabled;
     btn.style.opacity = disabled ? '.55' : '1';
@@ -77,7 +80,7 @@
     if (!btn) {
       btn = document.createElement('button');
       btn.type = 'button'; btn.id = 'nlNotify';
-      btn.setAttribute('style', 'margin-inline-start:auto;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap');
+      btn.setAttribute('style', 'margin-inline-start:auto;background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:999px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap');
       btn.addEventListener('click', enable);
       window.addEventListener('online', refresh);
       window.addEventListener('offline', refresh);
