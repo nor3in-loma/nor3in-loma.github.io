@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.nor3in_loma.twa",
+      "sha256_cert_fingerprints": [
+        "A0:B5:5E:41:5A:EE:C4:EC:42:70:A7:06:AC:A6:5F:A9:1C:22:98:46:75:C7:60:92:23:AF:C7:BD:90:2C:22:18"
+      ]
+    }
+  }
+]
