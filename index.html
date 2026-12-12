@@ -1686,7 +1686,10 @@ function purgeChatCaches(keep){
 }
 function saveSess(s,keep){
   if(keep&&sess&&sess.who===s.who&&chatCacheKey(sess))s.cacheId=sess.cacheId;
-  else if(window.crypto&&crypto.randomUUID)s.cacheId=crypto.randomUUID();
+  else if(window.crypto&&crypto.getRandomValues){
+    if(crypto.randomUUID)s.cacheId=crypto.randomUUID();
+    else{var bytes=crypto.getRandomValues(new Uint8Array(16)), hex=Array.from(bytes,function(v){return ("0"+v.toString(16)).slice(-2)}).join("");s.cacheId=hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);}
+  }
   sess=s;
   try{localStorage.setItem("nlSess",JSON.stringify(s));localStorage.setItem("xoWho",s.who)}catch(e){}
   return keep?Promise.resolve():purgeChatCaches(chatCacheKey(s));
@@ -1726,8 +1729,14 @@ window.addEventListener("storage",function(ev){
   if(old&&old===chatCacheKey(next)){sess=next;return}
   if(sess){sess=null;var ov=$("chatOv");if(ov)ov.remove();if(curAudio)curAudio.pause();purgeChatCaches(chatCacheKey(next)).then(function(){location.reload()});}
 });
+function boundedFetch(url,opts,ms){
+  var ctrl=typeof AbortController==="function"?new AbortController():null,timer;
+  if(ctrl)opts.signal=ctrl.signal;
+  var deadline=new Promise(function(_,reject){timer=setTimeout(function(){if(ctrl)ctrl.abort();reject(new Error("network timeout"))},ms)});
+  return Promise.race([fetch(url,opts),deadline]).finally(function(){clearTimeout(timer)});
+}
 function auth(path,body){
-  return fetch(SB+"/auth/v1/"+path,{method:"POST",headers:{"apikey":KEY,"Content-Type":"application/json"},body:JSON.stringify(body)})
+  return boundedFetch(SB+"/auth/v1/"+path,{method:"POST",headers:{"apikey":KEY,"Content-Type":"application/json"},body:JSON.stringify(body)},10000)
     .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})});
 }
 function fromTok(j,who){
@@ -1940,7 +1949,13 @@ function devMatch(stored,mine){
   return true;
 }
 var LOCK_STALE=120000;
-function lockRead(){return rest("GET","presence?select=device_id,lock_at&name=eq."+sess.who).then(function(r){return r.json()}).then(function(a){return a&&a[0]?a[0]:null}).catch(function(){return null})}
+function lockRead(allowCachedStart){
+  var timer;
+  var local=new Promise(function(resolve){timer=setTimeout(function(){resolve(null)},2200)});
+  var remote=rest("GET","presence?select=device_id,lock_at&name=eq."+sess.who).then(function(r){return r.json()}).then(function(a){return a&&a[0]?a[0]:null}).catch(function(){return null});
+  if(allowCachedStart!==true){clearTimeout(timer);return remote;}
+  return Promise.race([remote,local]).finally(function(){clearTimeout(timer)});
+}
 function lockFresh(row){return !!(row&&row.device_id&&row.lock_at&&Date.now()-Date.parse(row.lock_at)<LOCK_STALE)}
 function lockWrite(){return rest("POST","presence?on_conflict=name",{name:sess.who,device_id:DEV,lock_at:new Date().toISOString()}).catch(function(){})}
 function lockClaim(){return lockWrite().then(function(){return lockRead()}).then(function(row){return!row||devMatch(row.device_id,DEV)}).catch(function(){return true})}
@@ -2704,7 +2719,8 @@ function init(){
   sess=loadSess();
   if(!sess){purgeChatCaches(null);gate();return}
   var configured=chatCacheKey(sess)?purgeChatCaches(chatCacheKey(sess)):saveSess(sess);
-  configured.then(lockRead).then(function(row){
+  var cacheTimer;
+  Promise.race([configured,new Promise(function(resolve){cacheTimer=setTimeout(resolve,800)})]).then(function(){clearTimeout(cacheTimer);return lockRead(true)}).then(function(row){
     if(lockFresh(row)&&!devMatch(row.device_id,DEV)){kickOut();return}
     try{localStorage.setItem("xoWho",sess.who)}catch(e){}
     start();lockBeat();setInterval(lockBeat,15000);
