@@ -816,14 +816,14 @@ function loadMqtt(done){
 function connectionFailed(){
   ldConnecting=false;ldConnectWait=[];
   if(code){leaveNet();forget();showOnly('ldMenu')}
-  msg('مش قادر أوصل لسيرفر الجولة. جرّب تاني لما النت يتحسن.');
+  if(mode!=='solo')msg('مش قادر أوصل لسيرفر الجولة. جرّب تاني لما النت يتحسن.');
 }
 function connect(cb){
   if(client&&clientOk&&(joinBroker===null||clientBroker===joinBroker)){if(cb)cb();return}
   if(cb)ldConnectWait.push(cb);
   if(ldConnecting&&(joinBroker===null||!client||clientBroker===joinBroker))return;
   var serial=++ldConnCycle;
-  ldConnecting=true;msg('بيوصل...');
+  ldConnecting=true;if(mode!=='solo')msg('بيوصل...');
   loadMqtt(function(){if(serial===ldConnCycle)attempt(joinBroker===null?0:joinBroker,0)});
   function attempt(index,count){
     if(serial!==ldConnCycle)return;
@@ -1061,6 +1061,7 @@ function startJoin(sec,broker){
   }).catch(function(){msg('الكود مش مفهوم، جرب تاني')});
 }
 function startSolo(l){
+  msg('');
   gid++;stopAnim();fillIn=false;showTake(false);mode='solo';lvl=l||'easy';
   myMark=(who==='O')?'O':'X';
   var free=COLS.filter(function(c){return c!==pickColor})[0];

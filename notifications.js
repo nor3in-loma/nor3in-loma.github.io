@@ -6,6 +6,26 @@
   var KEY = 'sb_publishable_w6ZcWksA7Omlr__aM_pRVQ_LyxyFRLB';
   var WHO = { X: 'loma', O: 'nourhan' };
   var btn = null, getSess = null;
+  var BIND = 'nlPushAccount';
+  function sessionKey(s){return s&&WHO[s.who]&&s.cacheId?WHO[s.who]+':'+s.cacheId:null;}
+  function sessionNow(){try{return JSON.parse(localStorage.getItem('nlSess')||'null')}catch(_){return null}}
+  function binding(){try{return JSON.parse(localStorage.getItem(BIND)||'null')}catch(_){return null}}
+  function locked(fn){return navigator.locks?navigator.locks.request('nl-push-subscription',fn):Promise.resolve().then(fn);}
+  async function activeSubscription(){
+    var reg=await navigator.serviceWorker.getRegistration();
+    return reg?reg.pushManager.getSubscription():null;
+  }
+  async function unbind(key){
+    var bound=binding();
+    if(key&&bound&&bound.key!==key)return;
+    try{localStorage.removeItem(BIND)}catch(_){}
+    var sub=await activeSubscription();
+    if(sub)await sub.unsubscribe();
+  }
+  window.nlReleasePush=function(oldSess){
+    if(!supported())return Promise.resolve();
+    return locked(function(){return unbind(sessionKey(oldSess))}).catch(function(){});
+  };
 
   function supported() {
     return 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator;
@@ -27,8 +47,10 @@
   }
   async function subscribed() {
     try {
-      var reg = await navigator.serviceWorker.ready;
-      return !!(await reg.pushManager.getSubscription());
+      var key=sessionKey(sessionNow()), bound=binding();
+      if (!key||!bound||bound.key!==key) return false;
+      var sub=await activeSubscription();
+      return !!sub && sub.endpoint===bound.endpoint;
     } catch (e) { return false; }
   }
   async function refresh() {
@@ -49,32 +71,57 @@
     return out;
   }
   async function enable() {
-    if (!navigator.onLine) return flash('🔔 محتاجة نت');
-    if (Notification.permission === 'denied') return flash('🔔 افتحيها من إعدادات المتصفح', 3500);
+    if (!navigator.onLine) {flash('🔔 محتاجة نت');return false;}
+    if (Notification.permission === 'denied') {flash('🔔 افتحها من إعدادات المتصفح',3500);return false;}
     var perm = await Notification.requestPermission();
-    if (perm !== 'granted') return refresh();
-    var sess = getSess && getSess();
-    if (!sess || !sess.access_token) return flash('🔔 سجّلي دخول الأول');
+    if (perm !== 'granted') {await refresh();return false;}
+    var sess=getSess&&getSess(), key=sessionKey(sess);
+    if (!key||!sess.access_token) {flash('🔔 سجّل دخول الأول');return false;}
     try {
-      var reg = await navigator.serviceWorker.ready;
-      var sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: b64urlToUint8(VAPID_PUBLIC),
+      await locked(async function(){
+        if(sessionKey(sessionNow())!==key)throw new Error('session changed');
+        if(await subscribed())return;
+        var old=await activeSubscription();if(old)await unbind(null);
+        var reg=await navigator.serviceWorker.ready;
+        var sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64urlToUint8(VAPID_PUBLIC)});
+        try {
+          var j=sub.toJSON();
+          var headers={apikey:KEY,authorization:'Bearer '+sess.access_token,'content-type':'application/json'};
+          var body=JSON.stringify({who:WHO[sess.who],endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth});
+          var r=await fetch(SUPA+'/rest/v1/push_subscriptions',{method:'POST',headers:headers,body:body,signal:AbortSignal.timeout(10000)});
+          if(!r.ok||sessionKey(sessionNow())!==key)throw new Error('registration failed or session changed');
+          localStorage.setItem(BIND,JSON.stringify({key:key,endpoint:j.endpoint}));
+        }catch(e){await sub.unsubscribe();throw e;}
       });
-      var j = sub.toJSON();
-      var headers = { apikey: KEY, authorization: 'Bearer ' + sess.access_token, 'content-type': 'application/json' };
-      var body = JSON.stringify({ who: WHO[sess.who], endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
-      var r = await fetch(SUPA + '/rest/v1/push_subscriptions', { method: 'POST', headers: headers, body: body });
-      if (r.status === 409) {
-        await fetch(SUPA + '/rest/v1/push_subscriptions?endpoint=eq.' + encodeURIComponent(j.endpoint), { method: 'DELETE', headers: headers });
-        r = await fetch(SUPA + '/rest/v1/push_subscriptions', { method: 'POST', headers: headers, body: body });
-      }
-      if (!r.ok) throw new Error('register failed');
-      setState('🔔 شغالة ✓', false, true);
-    } catch (e) {
-      flash('🔔 حصلت مشكلة، جرب تاني', 3000);
-    }
+      await refresh();return true;
+    } catch (e) { flash('🔔 حصلت مشكلة، جرب تاني', 3000);return false; }
   }
+  async function showFirstPrompt() {
+    if(!supported()||!navigator.onLine||Notification.permission==='denied')return;
+    var s=sessionNow(), who=s&&WHO[s.who], key=sessionKey(s), seen='nlNotificationIntro_v1_'+who;
+    if(!who||!key||!document.body.classList.contains('nlRev')||document.querySelector('dialog[open],#nlGate,#nlPushIntro'))return;
+    try{if(localStorage.getItem(seen)||await subscribed()||sessionKey(sessionNow())!==key)return}catch(_){}
+    if(!document.body.classList.contains('nlRev')||document.querySelector('dialog[open],#nlGate,#nlPushIntro'))return;
+    var d=document.createElement('dialog');d.id='nlPushIntro';d.dir='rtl';d.setAttribute('aria-labelledby','nlPushIntroTitle');
+    d.innerHTML='<style>#nlPushIntro{color:#fff;background:#241440;border:1px solid #8956ab;border-radius:24px;padding:24px;max-width:min(348px,calc(100vw - 28px));box-sizing:border-box;text-align:center;font-family:inherit}#nlPushIntro::backdrop{background:#110a22cd}#nlPushIntro h2{font-size:21px;margin:10px 0}#nlPushIntro p{font-size:15px;line-height:1.7;color:#eee0f6}#nlPushIntro button{font:inherit;padding:12px 15px;border-radius:13px;border:0;width:100%;cursor:pointer}#nlPushEnable{font-weight:bold!important;background:linear-gradient(135deg,#fb72b6,#9b5af5);color:#1a092b}#nlPushLater{background:transparent;color:#ead9f8;margin-top:6px}</style><div aria-hidden="true" style="font-size:30px">🔔</div><h2 id="nlPushIntroTitle">تفعّل الإشعارات؟</h2><p>يوصلك تنبيه للرسائل ومواقيت الصلاة والورد والأذكار، حتى لو التطبيق مقفول.</p><button type="button" id="nlPushEnable">فعّل الإشعارات</button><button type="button" id="nlPushLater">مش دلوقتي</button><p id="nlPushIntroStatus" role="status" style="margin:4px 0 0"></p>';
+    function remember(){try{localStorage.setItem(seen,'1')}catch(_){}d.close();d.remove()}
+    d.addEventListener('cancel',function(e){e.preventDefault();remember()});
+    d.querySelector('#nlPushLater').onclick=remember;
+    d.querySelector('#nlPushEnable').onclick=async function(){
+      if(sessionKey(sessionNow())!==key){d.close();d.remove();return;}
+      var btn=this;btn.disabled=true;var status=d.querySelector('#nlPushIntroStatus');status.textContent='';
+      if(await enable()){remember();return;}
+      if(Notification.permission==='denied'){remember();return;}
+      status.textContent='الإشعارات لسه متفعّلتش. جرّب تاني أو فعّلها من الجرس في الشات.';btn.disabled=false;
+    };
+    document.body.appendChild(d);d.showModal();
+  }
+  var waitTimer=0;
+  function scheduleIntro(){clearTimeout(waitTimer);waitTimer=setTimeout(showFirstPrompt,600);}
+  window.addEventListener('online',scheduleIntro);
+  window.addEventListener('pageshow',scheduleIntro);
+  document.addEventListener('close',scheduleIntro,true);
+  window.nlOfferPush=scheduleIntro;
   window.nlNotifyButton = function (sessGetter) {
     if (!supported()) return null;
     getSess = sessGetter;
@@ -85,6 +132,8 @@
       btn.addEventListener('click', enable);
       window.addEventListener('online', refresh);
       window.addEventListener('offline', refresh);
+      window.addEventListener('storage',function(e){if(e.key==='nlSess'||e.key===null){var x=binding();if(x&&x.key!==sessionKey(sessionNow()))locked(function(){return unbind(x.key)}).finally(refresh);else refresh();}});
+      var x=binding();if(x&&x.key!==sessionKey(sessionNow()))locked(function(){return unbind(x.key)}).catch(function(){});
     }
     refresh();
     return btn;

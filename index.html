@@ -1692,10 +1692,12 @@ function saveSess(s,keep){
   return keep?Promise.resolve():purgeChatCaches(chatCacheKey(s));
 }
 function clearSess(){
+  var old=sess;
   sess=null;
   var ov=$("chatOv");if(ov)ov.remove();if(curAudio)curAudio.pause();
   try{localStorage.removeItem("nlSess");localStorage.removeItem("xoWho");localStorage.removeItem("nlChatRead")}catch(e){}
-  return purgeChatCaches(null);
+  var drop=window.nlReleasePush?window.nlReleasePush(old):Promise.resolve();
+  return Promise.all([purgeChatCaches(null),drop]);
 }
 function chatCacheGet(key,path){
   if(!sameChatSession(key)||!window.caches)return Promise.resolve(null);
@@ -2692,6 +2694,7 @@ function chatInit(){
   window.addEventListener("offline",function(){chatReadOnly(true);chatSync(true)});
   window.addEventListener("online",function(){chatSync(true)});
   initLudoInvites();
+  if(window.nlOfferPush){window.nlOfferPush();new MutationObserver(function(_,observer){if(document.body.classList.contains("nlRev")){observer.disconnect();window.nlOfferPush();}}).observe(document.body,{attributes:true,attributeFilter:["class"]});}
   chatSync();
   setInterval(chatSync,4000);
   document.addEventListener("visibilitychange",function(){if(visible())chatSync()});
