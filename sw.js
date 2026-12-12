@@ -45,3 +45,25 @@ self.addEventListener('fetch', (e) => {
   }
   // Anything else (full site assets, personal media): network only, never cached.
 });
+
+// Push: payload is never trusted for content. Always show the same generic
+// notification; the tag collapses repeats so one event never alerts twice.
+self.addEventListener('push', (e) => {
+  e.waitUntil(self.registration.showNotification('My Soulmate', {
+    body: 'عندك رسالة جديدة ♥️',
+    tag: 'new-message',
+    renotify: false,
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    data: { url: './' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+      for (const c of cs) { if ('focus' in c) return c.focus(); }
+      return clients.openWindow('./');
+    })
+  );
+});
