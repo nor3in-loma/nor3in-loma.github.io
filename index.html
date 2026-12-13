@@ -2143,9 +2143,17 @@ function initPrivateYunus89(){
 function initGalleryVideo(){
   var v=$("gvVideo");if(!v||v.dataset.ready)return;v.dataset.ready="1";
   var c=$("gvCard");if(c)c.hidden=false;
-  var repost=function(){try{if(sess)nlSwTok(sess.access_token);}catch(e){}};
-  c.addEventListener("touchstart",repost,{passive:true});c.addEventListener("mousedown",repost);
-  v.src="/hls/gallery/playlist.m3u8";
+  var started=false;
+  var begin=function(){
+    if(started)return;started=true;
+    try{if(sess)nlSwTok(sess.access_token);}catch(e){}
+    setTimeout(function(){
+      v.src="/hls/gallery/playlist.m3u8";
+      v.load();
+      var p=v.play();if(p&&p.catch)p.catch(function(){});
+    },150);
+  };
+  c.addEventListener("touchstart",begin,{passive:true});c.addEventListener("mousedown",begin);
 }
 function initPrivateSong(){
   var a=$("clip5Audio"),b=$("clip5Play"),st=$("clip5Stat"),loading=false;
