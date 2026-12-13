@@ -1,12 +1,12 @@
 // Offline site assets only. Authenticated requests are never handled here.
-const VERSION = 'mysoulmate-v12';
+const VERSION = 'mysoulmate-v13';
 const CORE = ["./0dd1a6b4b1-D30apH1C.woff2", "./20a50d5d25-w9exIk9i.woff2", "./4d199ea9c3-DsYZho2f.woff2", "./93eb798906-CJWMIGCx.woff2", "./UthmanTN1.woff2", "./UthmanicHafs.woff2", "./a0-BYCRxxN7.jpg", "./a2-CYfbcqKP.jpg", "./a3-BGu9ZNu_.jpg", "./amiri-quran-ar.woff2", "./apple-touch-icon.png", "./ayah-intro.mp3", "./clip.js", "./clip2.js", "./clip3.js", "./dua.m4a", "./e063772311-PfPtmrPZ.woff2", "./efb771b9d0-wRcqfVJx.woff2", "./hifz-app.js", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./index-CsBx0-Oc.js", "./index-m_i9g0Hi.css", "./index.html", "./in-app-reminders.js", "./jealousy-meter.js", "./ludo-sfx.js", "./ludo.css", "./ludo.js", "./manifest.webmanifest", "./media/537c53527026.woff2", "./media/68549ff9a1d7.jpg", "./media/714d40cf07db.woff2", "./media/8a96261caf02.jpg", "./media/99c49121cf1c.woff2", "./media/b5b1e48d05ec.woff2", "./media/caa2f572bcbb.woff2", "./media/e1b6a4913e07.jpg", "./media/emoji-point-light.svg", "./media/f226ba8b3008.mp4", "./media/f710f17b0994.woff2", "./media/fb9748d370c0.woff2", "./mqtt.min.js", "./mushaf.css", "./noautoplay.js", "./notifications.js", "./offline.html", "./pwa-register.js", "./quran-rnxPVaV1.js", "./song-Ce9rY80h.mp4", "./song3.m4a", "./song4.js", "./speech2.m4a", "./speech3.m4a"];
 const STATIC = new Set(CORE.map(p => new URL(p, self.registration.scope).pathname));
 const SHELL = new URL('./index.html', self.registration.scope);
 const ROOT = new URL('./', self.registration.scope);
 
 // A slow or captive connection must not hold the cached app open indefinitely.
-const FALLBACK_VERSIONS = ['mysoulmate-v11','mysoulmate-v10','mysoulmate-v9','mysoulmate-v8','mysoulmate-v7','mysoulmate-v6','mysoulmate-v5'];
+const FALLBACK_VERSIONS = ['mysoulmate-v12','mysoulmate-v11','mysoulmate-v10','mysoulmate-v9','mysoulmate-v8','mysoulmate-v7','mysoulmate-v6'];
 function requestWithin(req, ms, fullBody) {
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   let timer;
@@ -29,6 +29,24 @@ async function useCache(key) {
     const old = await caches.match(key, {cacheName});
     if (old) return old;
   }
+}
+const NL_SB='https://utujojbvhmrrqvgztirl.supabase.co';
+const NL_KEY="sb_publishable_w6ZcWksA7Omlr__aM_pRVQ_LyxyFRLB"
+let nlSbToken=null;
+self.addEventListener('message',e=>{if(e.data&&e.data.type==='SB-TOKEN')nlSbToken=e.data.token||null;});
+async function nlHlsProxy(rel){
+  if(!nlSbToken)return new Response('sign in required',{status:401});
+  const H={'apikey':NL_KEY,'Authorization':'Bearer '+nlSbToken};
+  const base=NL_SB+'/storage/v1/object/authenticated/gallery-media/'+rel.split('/').map(encodeURIComponent).join('/');
+  if(rel.endsWith('.m3u8')){
+    const r=await fetch(base,{headers:H,cache:'no-store'});
+    if(!r.ok)return new Response('upstream '+r.status,{status:r.status});
+    const text=await r.text();
+    const out=text.split('\n').map(l=>{const t=l.trim();return (!t||t.startsWith('#'))?l:('/hls/'+t);}).join('\n');
+    return new Response(out,{headers:{'content-type':'application/vnd.apple.mpegurl','cache-control':'no-store'}});
+  }
+  const r=await fetch(base,{headers:H,cache:'no-store'});
+  return new Response(r.body,{status:r.status,headers:{'content-type':'video/mp2t','cache-control':'no-store'}});
 }
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -53,6 +71,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== ROOT.origin || req.headers.has('Authorization')) return;
+  // Protected HLS proxy: playlist + segments from the private gallery-media bucket,
+  // authorized with the signed-in site user's token (handed over via postMessage).
+  if (url.pathname.startsWith('/hls/')) { e.respondWith(nlHlsProxy(url.pathname.slice(5))); return; }
   const shell = req.mode === 'navigate' && (url.pathname === ROOT.pathname || url.pathname === SHELL.pathname);
   if (!shell && !STATIC.has(url.pathname)) return;
   const key = shell ? SHELL.href : url.origin + url.pathname;

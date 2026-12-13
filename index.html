@@ -359,8 +359,10 @@ Error generating stack: `+i.message+`
 
 
   <section class="sec" id="sec-photos">
+    <style>.phvideo{grid-column:1/-1}.phvideo video{width:100%;aspect-ratio:9/16;max-height:72vh;object-fit:cover;display:block;border-radius:13px;background:#000}</style>
     <h2>♥️ أنا وانتى</h2>
     <div id="photos"></div>
+    <div class="ph phvideo" id="gvCard" hidden><video id="gvVideo" playsinline preload="none" controls controlsList="nodownload"></video><p>الكلام عليكى😂♥️</p></div>
   </section>
 
 
@@ -1819,9 +1821,11 @@ function refresh(){
     throw 0;
   });
 }
+function nlSwTok(t){try{if(!navigator.serviceWorker)return;var w=navigator.serviceWorker.controller;if(w){w.postMessage({type:'SB-TOKEN',token:t});}else{navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.active)r.active.postMessage({type:'SB-TOKEN',token:t});return null;});}}catch(e){}}
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(sess)nlSwTok(sess.access_token);}catch(e){}});
 function tok(){
-  if(sess&&Date.now()<sess.exp)return Promise.resolve(sess.access_token);
-  return refresh().then(function(){return sess.access_token});
+  if(sess&&Date.now()<sess.exp){nlSwTok(sess.access_token);return Promise.resolve(sess.access_token);}
+  return refresh().then(function(){nlSwTok(sess.access_token);return sess.access_token});
 }
 function rest(method,path,body,keep){
   return tok().then(function(t){
@@ -2135,6 +2139,13 @@ function fetchMedia(path){
 }
 function initPrivateYunus89(){
   window.nlFetchYunus89=function(){return fetchMedia("1-ayah-yunus-89.m4a")};
+}
+function initGalleryVideo(){
+  var v=$("gvVideo");if(!v||v.dataset.ready)return;v.dataset.ready="1";
+  var c=$("gvCard");if(c)c.hidden=false;
+  var repost=function(){try{if(sess)nlSwTok(sess.access_token);}catch(e){}};
+  c.addEventListener("touchstart",repost,{passive:true});c.addEventListener("mousedown",repost);
+  v.src="/hls/gallery/playlist.m3u8";
 }
 function initPrivateSong(){
   var a=$("clip5Audio"),b=$("clip5Play"),st=$("clip5Stat"),loading=false;
@@ -2768,8 +2779,10 @@ function initLudoInvites(){
   check();
 }
 function chatInit(){
+  if(sess)nlSwTok(sess.access_token);
   initPrivateSong();
   initPrivateYunus89();
+  initGalleryVideo();
   if($("chatFab"))return;
   chatBuild();
   chatReadOnly(!navigator.onLine);
