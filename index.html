@@ -362,7 +362,7 @@ Error generating stack: `+i.message+`
     <style>.phvideo{grid-column:1/-1}.phvideo video[hidden]{display:none}.phvideo video{width:100%;aspect-ratio:9/16;max-height:72vh;object-fit:cover;display:block;border-radius:13px;background:#000}</style>
     <h2>♥️ أنا وانتى</h2>
     <div id="photos"></div>
-    <div class="ph phvideo" id="gvCard" hidden><button id="gvPlay" class="btn pri" type="button">شغّلي الفيديو</button><video id="gvVideo" playsinline preload="none" controls controlsList="nodownload" hidden></video><div id="gvStatus" role="status" aria-live="polite"></div><p>الكلام عليكى😂♥️</p></div>
+    <div class="ph phvideo" id="gvCard" hidden><button id="gvPlay" class="btn pri" type="button">شغّلي الفيديو</button><video id="gvVideo" playsinline preload="none" controls controlsList="nodownload" hidden></video><div id="gvStatus" role="status" aria-live="polite"></div><p id="gvOfflineStatus" role="status" aria-live="polite"></p><button id="gvRemove" class="btn" type="button" hidden>امسح التحميل</button><p>الكلام عليكى😂♥️</p></div>
   </section>
 
 
@@ -1771,7 +1771,7 @@ function clearSess(){
   var ov=$("chatOv");if(ov)ov.remove();if(curAudio)curAudio.pause();
   try{localStorage.removeItem("nlSess");localStorage.removeItem("xoWho");localStorage.removeItem("nlChatRead")}catch(e){}
   var drop=window.nlReleasePush?window.nlReleasePush(old):Promise.resolve();
-  return Promise.all([purgeChatCaches(null),drop]);
+  return Promise.all([purgeChatCaches(null),purgeGalleryCopies(null),drop]);
 }
 function chatCacheGet(key,path){
   if(!sameChatSession(key)||!window.caches)return Promise.resolve(null);
@@ -2140,17 +2140,139 @@ function fetchMedia(path){
 function initPrivateYunus89(){
   window.nlFetchYunus89=function(){return fetchMedia("1-ayah-yunus-89.m4a")};
 }
+var galleryOfflinePrefix="mysoulmate-gallery-session-v1-";
+function purgeGalleryCopies(keep){
+  if(!window.caches)return Promise.resolve();
+  return caches.keys().then(function(keys){return Promise.all(keys.filter(function(k){return k.startsWith(galleryOfflinePrefix)&&k!==galleryOfflinePrefix+keep;}).map(function(k){return caches.delete(k);}));}).catch(function(){});
+}
+function galleryOffline(ops){
+  var label=galleryOfflinePrefix+ops.key, manifest="/__nl_gallery/v1/ready", controller=null, busy=null, epoch=0;
+  var inflight=new Map(), bytes=new Map(), active=new AbortController(), failedWrite=false, savedThisRun=false;
+  var names=ops.names, file=function(n){return "/__nl_gallery/v1/"+n;};
+  function guard(id){if(!ops.valid()||id!==epoch)throw new Error("gallery-session");}
+  async function cache(){if(!window.caches)throw new Error("gallery-storage");return caches.open(label);}
+  async function ready(){
+    if(!ops.valid()||!window.caches||!await caches.has(label))return false;
+    var id=epoch,c=await cache();guard(id);if(!await c.match(manifest))return false;
+    for(var n of names){if(!await c.match(file(n)))return false;guard(id);}
+    return true;
+  }
+  function remove(){
+    epoch++;if(controller)controller.abort();active.abort();active=new AbortController();savedThisRun=false;inflight.clear();bytes.clear();
+    var wait=busy;return Promise.resolve(wait).catch(function(){}).then(function(){
+      var del=function(){return window.caches?caches.delete(label):false;};
+      return navigator.locks?navigator.locks.request(label,del):del();
+    });
+  }
+  async function get(n){
+    var id=epoch;guard(id);if(bytes.has(n))return bytes.get(n);if(inflight.has(n))return inflight.get(n);
+    var signal=active.signal;
+    var fetchOne=(async function(){
+      var r=await ops.request(n,signal);guard(id);if(!r.ok)throw new Error("gallery-http-"+r.status);
+      var data=await r.blob();guard(id);if(data.size!==ops.sizes[n])throw new Error("gallery-size");
+      if(!failedWrite)bytes.set(n,data);return data;
+    })();inflight.set(n,fetchOne);
+    try{return await fetchOne;}finally{if(inflight.get(n)===fetchOne)inflight.delete(n);}
+  }
+  function clearMemory(){bytes.clear();}
+  function save(){
+    if(busy)return busy;
+    var id=epoch;controller=new AbortController();var signal=controller.signal;
+    async function work(){
+      guard(id);if(await ready()){clearMemory();return true;}
+      await caches.delete(label);guard(id);
+      var c=await cache();
+      try{
+        for(var n of names){
+          guard(id);var data=await get(n);guard(id);
+          await c.put(file(n),new Response(data));guard(id);
+        }
+        await c.put(manifest,new Response("complete"));guard(id);savedThisRun=true;return true;
+      }catch(e){failedWrite=true;await caches.delete(label);throw e;}finally{clearMemory();}
+    }
+    busy=(navigator.locks?navigator.locks.request(label,{signal:signal},work):work()).finally(function(){busy=null;controller=null;});return busy;
+  }
+  function loader(online){
+    return class {
+      constructor(){this.stats={aborted:false,loaded:0,retry:0,total:0,chunkCount:0,bwEstimate:1e9,loading:{start:0,first:0,end:0},parsing:{start:0,end:0},buffering:{start:0,first:0,end:0}};}
+      async load(ctx,config,cb){
+        this.context=ctx;this.stats.loading.start=performance.now();var id=epoch;
+        try{
+          guard(id);var u=new URL(ctx.url),n=names.find(function(n){return u.href===location.origin+file(n);});if(!n)throw new Error("gallery-path");
+          var blob;
+          if(online){
+            if(savedThisRun&&await ready()){
+              var saved=await (await cache()).match(file(n));if(saved)blob=await saved.blob();
+            }
+            if(!blob)blob=await get(n);
+          }else{
+            var c=await cache();if(!await c.match(manifest))throw new Error("gallery-incomplete");var r=await c.match(file(n));if(!r)throw new Error("gallery-missing");blob=await r.blob();
+          }
+          var data=ctx.responseType==="arraybuffer"?await blob.arrayBuffer():await blob.text();guard(id);if(this.stats.aborted)return;
+          this.stats.loaded=this.stats.total=data.byteLength===undefined?data.length:data.byteLength;this.stats.loading.first=this.stats.loading.end=performance.now();cb.onSuccess({url:ctx.url,data:data,code:200},this.stats,ctx,null);
+        }catch(e){if(!this.stats.aborted)cb.onError({code:0,text:e.message},ctx,null,this.stats);}
+      }
+      abort(){this.stats.aborted=true;}
+      destroy(){this.abort();}
+      getCacheAge(){return null;}
+      getResponseHeader(){return null;}
+    };
+  }
+  async function revalidate(){
+    if(!ops.valid())return "invalid";
+    if(!await ready())return "empty";
+    var result=await ops.validate();
+    if(result==="revoked"||!ops.valid())await remove();
+    return result;
+  }
+  return {save:save,ready:ready,remove:remove,loader:loader,revalidate:revalidate,clearMemory:clearMemory,manifest:location.origin+file(names[0])};
+}
 function initGalleryVideo(){
-  var v=$("gvVideo"),c=$("gvCard"),b=$("gvPlay"),st=$("gvStatus");
-  if(!v||!c||!b||!st||v.dataset.ready)return;
+  var v=$("gvVideo"),c=$("gvCard"),b=$("gvPlay"),st=$("gvStatus"),offlineText=$("gvOfflineStatus"),removeButton=$("gvRemove");
+  if(!v||!c||!b||!st||!offlineText||!removeButton||v.dataset.ready)return;
   var sessionKey=chatCacheKey(sess);if(!sameChatSession(sessionKey))return;
   v.dataset.ready="1";c.hidden=false;
   var player=null,pending=false,disposed=false,loadScript;
   var base=new URL(SB+"/storage/v1/object/authenticated/gallery-media/gallery/");
-  var allowed=new Set(["playlist.m3u8","seg_00.ts","seg_01.ts","seg_02.ts","seg_03.ts","seg_04.ts"].map(function(n){return new URL(n,base).href}));
+  var sizes={"playlist.m3u8":253,"seg_00.ts":13107360,"seg_01.ts":13431848,"seg_02.ts":13155676,"seg_03.ts":12706732,"seg_04.ts":4585320};
+  var names=Object.keys(sizes), allowed=new Set(names.map(function(n){return new URL(n,base).href}));
+  var attempted=false, localPlayback=false, checking=false, storageUiEpoch=0;
+  function valid(){return !disposed&&sameChatSession(sessionKey);}
+  function options(t,signal){return {method:"GET",headers:{"apikey":KEY,"Authorization":"Bearer "+t},signal:signal,mode:"cors",credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer"};}
+  function mediaRequest(n,signal){var t=authToken(), url=new URL(n,base).href;if(!allowed.has(url)||!t)throw new Error("gallery-access");return fetch(url,options(t,signal));}
+  async function validate(){
+    try{
+      if(!authToken())await refresh();if(!valid())return "revoked";
+      var t=authToken();if(!t)return "unknown";
+      var row=await lockRead(true);if(!valid()||(lockFresh(row)&&!devMatch(row.device_id,DEV)))return "revoked";
+      var r=await boundedFetch(new URL(names[0],base).href,options(t),7000);
+      if(r.status===401||r.status===403||r.status===404)return "revoked";
+      if(r.status===400){var err=await r.json().catch(function(){return null;});if(err&&(err.statusCode==="403"||err.statusCode==="401"||err.error==="Unauthorized"))return "revoked";}
+      return r.ok?"allowed":"unknown";
+    }catch(e){return valid()?"unknown":"revoked";}
+  }
+  var local=galleryOffline({key:sessionKey,names:names,sizes:sizes,valid:valid,request:mediaRequest,validate:validate});
+  async function savedStatus(){
+    var id=storageUiEpoch, saved=false;try{saved=await local.ready();}catch(e){}
+    if(!valid()||id!==storageUiEpoch)return false;
+    removeButton.hidden=!saved;offlineText.textContent=saved?"جاهز للتشغيل بدون نت":"";return saved;
+  }
+  async function reconcile(){
+    if(checking||!valid())return;checking=true;
+    try{var r=await local.revalidate();if(!valid())return;
+      if(r==="revoked"){reset();attempted=true;}
+      await savedStatus();if(r==="revoked")offlineText.textContent="اتمسحت النسخة المحفوظة بعد التحقق من الحساب.";
+    }catch(e){}finally{checking=false;}
+  }
+  function stopAndRemove(){storageUiEpoch++;attempted=true;reset();return local.remove();}
+  removeButton.onclick=async function(){
+    await stopAndRemove();if(valid()){await savedStatus();offlineText.textContent="اتمسح الحفظ بدون نت.";}
+  };
+  window.addEventListener("online",reconcile);
+  savedStatus();if(navigator.onLine)reconcile();
   function status(s){st.textContent=s;}
-  function reset(){if(player){var p=player;player=null;p.destroy();}v.pause();v.removeAttribute("src");v.hidden=true;b.hidden=false;}
-  function dispose(){disposed=true;reset();c.hidden=true;v.removeAttribute("data-ready");window.removeEventListener("storage",changed);if(galleryVideoDispose===dispose)galleryVideoDispose=null;}
+  function reset(){localPlayback=false;if(player){var p=player;player=null;p.destroy();}v.pause();v.removeAttribute("src");v.hidden=true;b.hidden=false;}
+  function dispose(){disposed=true;window.removeEventListener("online",reconcile);stopAndRemove();c.hidden=true;v.removeAttribute("data-ready");window.removeEventListener("storage",changed);if(galleryVideoDispose===dispose)galleryVideoDispose=null;}
   function changed(e){if((e.key===null||e.key==="nlSess")&&!sameChatSession(sessionKey))dispose();}
   galleryVideoDispose=dispose;window.addEventListener("storage",changed);
   function fail(s){if(disposed)return;reset();b.disabled=false;status(s);}
@@ -2163,7 +2285,15 @@ function initGalleryVideo(){
     });
     return loadScript;
   }
-  v.addEventListener("playing",function(){if(player&&!disposed)status("");});
+  v.addEventListener("playing",async function(){
+    if(!player||!valid())return;status("");
+    if(localPlayback||attempted||!navigator.onLine)return;
+    attempted=true;var id=storageUiEpoch;
+    if(await savedStatus()||!valid()||id!==storageUiEpoch){local.clearMemory();return;}
+    offlineText.textContent="بيتحفظ جوّه التطبيق أو الموقع…";removeButton.hidden=false;
+    try{await local.save();if(id===storageUiEpoch)await savedStatus();}
+    catch(e){if(valid()&&id===storageUiEpoch){removeButton.hidden=true;offlineText.textContent="الحفظ بدون نت ما كملش. الفيديو يقدر يشتغل بالنت.";}}
+  });
   v.addEventListener("loadeddata",function(){if(player&&!disposed&&v.paused)status("الفيديو جاهز، دوس تشغيل لو ما بدأش.");});
   v.addEventListener("error",function(){if(player&&!disposed)fail("مشغّل الفيديو ما قدرش يفتحه.");});
   b.addEventListener("click",async function(){
@@ -2173,17 +2303,15 @@ function initGalleryVideo(){
     try{
       await ensurePlayer();if(disposed||!sameChatSession(sessionKey))return;
       if(!window.Hls||!window.Hls.isSupported()){fail("المتصفح ده ما بيدعمش طريقة التشغيل دي.");return;}
-      if(!authToken())await refresh();
+      localPlayback=!navigator.onLine;
+      if(localPlayback&&!await local.ready()){fail("افتح النت أول مرة عشان الفيديو يتحفظ.");return;}
+      if(!localPlayback&&!authToken())await refresh();
       if(disposed||!sameChatSession(sessionKey))return;
-      if(!authToken()){fail("تعذّر التحقق من جلسة الدخول.");return;}
-      var h=new Hls({enableWorker:false,preferManagedMediaSource:true,progressive:true,xhrSetup:function(x){x.abort();throw new Error("protected-media-fetch-required");},fetchSetup:function(context,init){
-        var t=authToken();if(!t||!allowed.has(context.url)){setTimeout(function(){if(player===h)fail("الفيديو ما اشتغلش. ممكن تحاول تاني.");},0);return Promise.reject(new Error("protected-media-request-refused"));}
-        var headers=new Headers(init.headers);headers.set("apikey",KEY);headers.set("Authorization","Bearer "+t);
-        return new Request(context.url,{method:"GET",headers:headers,signal:init.signal,mode:"cors",credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer"});
-      }});
+      if(!localPlayback&&!authToken()){fail("تعذّر التحقق من جلسة الدخول.");return;}
+      var h=new Hls({enableWorker:false,preferManagedMediaSource:true,loader:local.loader(!localPlayback)});
       player=h;v.hidden=false;b.hidden=true;v.disableRemotePlayback=true;
       h.on(Hls.Events.ERROR,function(_,err){if(!err.fatal||player!==h)return;var code=Number(err.response&&err.response.code);fail(code===401||code===403?"تعذّر الوصول للفيديو من الجلسة دي.":"الفيديو ما اشتغلش. ممكن تحاول تاني.");});
-      h.attachMedia(v);h.loadSource(new URL("playlist.m3u8",base).href);
+      h.attachMedia(v);h.loadSource(local.manifest);
       var play=v.play();if(play&&play.catch)play.catch(function(e){if(player===h&&e&&e.name==="NotAllowedError")status("دوس تشغيل على الفيديو.");});
     }catch(e){if(!disposed)fail("تعذّر تحميل الفيديو. ممكن تحاول تاني.");}
     finally{pending=false;if(!disposed&&!player)b.disabled=false;}
@@ -2838,8 +2966,8 @@ function chatInit(){
 
 function init(){
   sess=loadSess();
-  if(!sess){purgeChatCaches(null);gate();return}
-  var configured=chatCacheKey(sess)?purgeChatCaches(chatCacheKey(sess)):saveSess(sess);
+  if(!sess){purgeChatCaches(null);purgeGalleryCopies(null);gate();return}
+  var configured=(chatCacheKey(sess)?purgeChatCaches(chatCacheKey(sess)):saveSess(sess)).then(function(){return purgeGalleryCopies(chatCacheKey(sess));});
   var cacheTimer;
   Promise.race([configured,new Promise(function(resolve){cacheTimer=setTimeout(resolve,800)})]).then(function(){clearTimeout(cacheTimer);return lockRead(true)}).then(function(row){
     if(lockFresh(row)&&!devMatch(row.device_id,DEV)){kickOut();return}
