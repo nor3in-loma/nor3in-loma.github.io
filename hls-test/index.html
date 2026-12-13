@@ -14,11 +14,26 @@ var st=document.getElementById('st');
 function say(t){st.textContent=t;}
 var sess=null;
 try{sess=JSON.parse(localStorage.getItem("nlSess")||"null");}catch(e){}
-if(!sess||!sess.access_token||!sess.exp||Date.now()>=sess.exp){
-  say('سجّل دخولك من الصفحة الرئيسية للموقع الأول، وبعدين افتح الصفحة دي تاني.');
-}else{
-  init();
+var SB="https://utujojbvhmrrqvgztirl.supabase.co";
+var KEY="sb_publishable_w6ZcWksA7Omlr__aM_pRVQ_LyxyFRLB";
+function gateMsg(){say('سجّل دخولك من الصفحة الرئيسية للموقع الأول في نفس المتصفح ده، وبعدين افتح الصفحة دي تاني.');}
+function start(){
+  if(sess&&sess.access_token&&sess.exp&&Date.now()<sess.exp){init();return;}
+  if(sess&&sess.refresh_token){
+    fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"apikey":KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:sess.refresh_token})})
+    .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+    .then(function(r){
+      if(r.ok&&r.j.access_token){
+        sess={who:sess.who,access_token:r.j.access_token,refresh_token:r.j.refresh_token,exp:Date.now()+(r.j.expires_in||3600)*1000-60000,cacheId:sess.cacheId};
+        try{localStorage.setItem("nlSess",JSON.stringify(sess));}catch(e){}
+        init();
+      }else{gateMsg();}
+    }).catch(function(){gateMsg();});
+    return;
+  }
+  gateMsg();
 }
+start();
 async function init(){
   try{
     await navigator.serviceWorker.register('/hls-test/sw.js',{scope:'/hls-test/'});
