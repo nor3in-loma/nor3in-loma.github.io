@@ -434,6 +434,22 @@ Error generating stack: `+i.message+`
     </div>
   </section>
 
+  <section class="sec" id="sec-jealousy">
+    <style>#jyWrap.lv-wrap.fall{animation:lvfall2 1.5s linear forwards;transform:none;transition:none;opacity:1;transform-origin:left bottom}
+#jyWrap.lv-wrap.crash{animation:lvshake2 .14s 18;opacity:.55;transform-origin:left bottom}
+#jyWrap.lv-wrap.inf{animation:lvrise .9s cubic-bezier(.2,.9,.3,1) both;transform-origin:center}
+#jyErrBanner{position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:2147483000;padding:14px 26px;border-radius:18px;background:#e0193a;color:#fff;font-weight:900;font-size:26px;letter-spacing:2px;box-shadow:0 0 0 4px #fff3,0 14px 40px #000a;animation:lvErrB .35s ease-in-out infinite alternate;pointer-events:none}
+#sec-jealousy{position:relative}#sec-jealousy>.hearts{pointer-events:none}#jyErrBanner{white-space:nowrap}</style>
+    <h2>📊 مقياس غيرتي عليكي</h2>
+    <div class="card">
+      <div class="lv-st" id="jySt">دوسي على الزرار وشوفي غيرتي عليكي كام 🤍</div>
+      <div class="lv-wrap" id="jyWrap" role="progressbar" aria-label="مقياس غيرتي عليكي" aria-valuetext="0%"><div class="lv-fill" id="jyFill"></div><span class="lv-pct" id="jyPct">0%</span></div>
+      <div class="lv-final" id="jyFinal" aria-live="polite"></div>
+      <button class="btn pri" id="jyBtn" type="button">احسبى غيرتى عليكى</button>
+    </div>
+    <div class="hearts" aria-hidden="true"></div>
+  </section>
+
   <section class="sec" id="sec-xo">
     <h2>🎮 ألعاب أونلاين</h2>
     <div class="card">
@@ -4085,4 +4101,4 @@ var n=0,iv=setInterval(function(){
   })();
 })();
 </script>
-<script id="hero-light-js">(function(){var d=null,hero=null,tx=0,ty=0,on=false,tries=0;function move(e){if(!hero)return;var r=hero.getBoundingClientRect();tx=e.clientX-r.left;ty=e.clientY-r.top;on=true}function attach(){hero=document.getElementById("hero");if(!hero){if(++tries<120)setTimeout(attach,150);return}d=document.createElement("div");d.id="heroLight";hero.insertBefore(d,hero.firstChild);hero.addEventListener("pointermove",move,{passive:true});hero.addEventListener("pointerdown",move,{passive:true});hero.addEventListener("pointerleave",function(){on=false},{passive:true});}window.__heroLight=function(t){if(!hero||!d)return;if(!d.isConnected){hero.appendChild(d)}if(!on){var r=hero.getBoundingClientRect();tx=r.width*0.5+Math.cos(t*0.5)*r.width*0.22;ty=r.height*0.36+Math.sin(t*0.42)*r.height*0.12}d.style.transform="translate3d("+tx.toFixed(1)+"px,"+ty.toFixed(1)+"px,0) scale("+(1+Math.sin(t*4.2)*0.03).toFixed(3)+")";d.style.opacity=on?"0.95":"0.62"};attach();var t0=performance.now();function tick(now){try{if(window.__heroLight&&!document.hidden)window.__heroLight((now-t0)/1000)}catch(e){}requestAnimationFrame(tick)}requestAnimationFrame(tick);})();</script><script src="notifications.js" defer></script><script src="in-app-reminders.js" defer></script><script src="pwa-register.js" defer></script></body></html>
+<script id="hero-light-js">(function(){var d=null,hero=null,tx=0,ty=0,on=false,tries=0;function move(e){if(!hero)return;var r=hero.getBoundingClientRect();tx=e.clientX-r.left;ty=e.clientY-r.top;on=true}function attach(){hero=document.getElementById("hero");if(!hero){if(++tries<120)setTimeout(attach,150);return}d=document.createElement("div");d.id="heroLight";hero.insertBefore(d,hero.firstChild);hero.addEventListener("pointermove",move,{passive:true});hero.addEventListener("pointerdown",move,{passive:true});hero.addEventListener("pointerleave",function(){on=false},{passive:true});}window.__heroLight=function(t){if(!hero||!d)return;if(!d.isConnected){hero.appendChild(d)}if(!on){var r=hero.getBoundingClientRect();tx=r.width*0.5+Math.cos(t*0.5)*r.width*0.22;ty=r.height*0.36+Math.sin(t*0.42)*r.height*0.12}d.style.transform="translate3d("+tx.toFixed(1)+"px,"+ty.toFixed(1)+"px,0) scale("+(1+Math.sin(t*4.2)*0.03).toFixed(3)+")";d.style.opacity=on?"0.95":"0.62"};attach();var t0=performance.now();function tick(now){try{if(window.__heroLight&&!document.hidden)window.__heroLight((now-t0)/1000)}catch(e){}requestAnimationFrame(tick)}requestAnimationFrame(tick);})();</script><script src="notifications.js" defer></script><script src="in-app-reminders.js" defer></script><script src="jealousy-meter.js" defer></script><script src="pwa-register.js" defer></script></body></html>
