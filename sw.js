@@ -1,12 +1,12 @@
 // Offline site assets only. Authenticated requests are never handled here.
-const VERSION = 'mysoulmate-v13';
+const VERSION = 'mysoulmate-v14';
 const CORE = ["./0dd1a6b4b1-D30apH1C.woff2", "./20a50d5d25-w9exIk9i.woff2", "./4d199ea9c3-DsYZho2f.woff2", "./93eb798906-CJWMIGCx.woff2", "./UthmanTN1.woff2", "./UthmanicHafs.woff2", "./a0-BYCRxxN7.jpg", "./a2-CYfbcqKP.jpg", "./a3-BGu9ZNu_.jpg", "./amiri-quran-ar.woff2", "./apple-touch-icon.png", "./ayah-intro.mp3", "./clip.js", "./clip2.js", "./clip3.js", "./dua.m4a", "./e063772311-PfPtmrPZ.woff2", "./efb771b9d0-wRcqfVJx.woff2", "./hifz-app.js", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./index-CsBx0-Oc.js", "./index-m_i9g0Hi.css", "./index.html", "./in-app-reminders.js", "./jealousy-meter.js", "./ludo-sfx.js", "./ludo.css", "./ludo.js", "./manifest.webmanifest", "./media/537c53527026.woff2", "./media/68549ff9a1d7.jpg", "./media/714d40cf07db.woff2", "./media/8a96261caf02.jpg", "./media/99c49121cf1c.woff2", "./media/b5b1e48d05ec.woff2", "./media/caa2f572bcbb.woff2", "./media/e1b6a4913e07.jpg", "./media/emoji-point-light.svg", "./media/f226ba8b3008.mp4", "./media/f710f17b0994.woff2", "./media/fb9748d370c0.woff2", "./mqtt.min.js", "./mushaf.css", "./noautoplay.js", "./notifications.js", "./offline.html", "./pwa-register.js", "./quran-rnxPVaV1.js", "./song-Ce9rY80h.mp4", "./song3.m4a", "./song4.js", "./speech2.m4a", "./speech3.m4a"];
 const STATIC = new Set(CORE.map(p => new URL(p, self.registration.scope).pathname));
 const SHELL = new URL('./index.html', self.registration.scope);
 const ROOT = new URL('./', self.registration.scope);
 
 // A slow or captive connection must not hold the cached app open indefinitely.
-const FALLBACK_VERSIONS = ['mysoulmate-v12','mysoulmate-v11','mysoulmate-v10','mysoulmate-v9','mysoulmate-v8','mysoulmate-v7','mysoulmate-v6'];
+const FALLBACK_VERSIONS = ['mysoulmate-v13','mysoulmate-v12','mysoulmate-v11','mysoulmate-v10','mysoulmate-v9','mysoulmate-v8','mysoulmate-v7','mysoulmate-v6'];
 function requestWithin(req, ms, fullBody) {
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   let timer;
@@ -33,8 +33,13 @@ async function useCache(key) {
 const NL_SB='https://utujojbvhmrrqvgztirl.supabase.co';
 const NL_KEY="sb_publishable_w6ZcWksA7Omlr__aM_pRVQ_LyxyFRLB"
 let nlSbToken=null;
-self.addEventListener('message',e=>{if(e.data&&e.data.type==='SB-TOKEN')nlSbToken=e.data.token||null;});
+// iOS can kill this worker at any time; the token must survive a restart.
+function nlTokDb(){return new Promise((res,rej)=>{const q=indexedDB.open('nl-hls',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv');};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+async function nlTokSet(t){try{const db=await nlTokDb();await new Promise((res,rej)=>{const x=db.transaction('kv','readwrite');x.objectStore('kv').put(t,'tok');x.oncomplete=res;x.onerror=()=>rej(x.error);});db.close();}catch(_){}}
+async function nlTokGet(){try{const db=await nlTokDb();const v=await new Promise((res,rej)=>{const x=db.transaction('kv','readonly').objectStore('kv').get('tok');x.onsuccess=()=>res(x.result||null);x.onerror=()=>rej(x.error);});db.close();return v;}catch(_){return null;}}
+self.addEventListener('message',e=>{if(e.data&&e.data.type==='SB-TOKEN'){nlSbToken=e.data.token||null;if(nlSbToken)nlTokSet(nlSbToken);}});
 async function nlHlsProxy(rel){
+  if(!nlSbToken)nlSbToken=await nlTokGet();
   if(!nlSbToken)return new Response('sign in required',{status:401});
   const H={'apikey':NL_KEY,'Authorization':'Bearer '+nlSbToken};
   const base=NL_SB+'/storage/v1/object/authenticated/gallery-media/'+rel.split('/').map(encodeURIComponent).join('/');
