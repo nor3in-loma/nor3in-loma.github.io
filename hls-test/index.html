@@ -11,7 +11,14 @@ button{font-size:1.1rem;padding:10px 26px;border-radius:14px;border:0;background
 <script src="/hls-test/hls.min.js"></script>
 <script>
 var st=document.getElementById('st');
+var SWREG=null;
 function say(t){st.textContent=t;}
+function postTok(){
+  try{
+    var w=navigator.serviceWorker.controller||(SWREG&&SWREG.active);
+    if(w&&sess&&sess.access_token)w.postMessage({type:'SB-TOKEN',token:sess.access_token});
+  }catch(e){}
+}
 var sess=null;
 try{sess=JSON.parse(localStorage.getItem("nlSess")||"null");}catch(e){}
 var SB="https://utujojbvhmrrqvgztirl.supabase.co";
@@ -36,15 +43,18 @@ function start(){
 start();
 async function init(){
   try{
-    await navigator.serviceWorker.register('/hls-test/sw.js',{scope:'/hls-test/'});
+    SWREG=await navigator.serviceWorker.register('/hls-test/sw.js',{scope:'/hls-test/'});
     await navigator.serviceWorker.ready;
   }catch(e){say('مشكلة في تجهيز المعاينة، جرّب تحدّث الصفحة.');return;}
-  navigator.serviceWorker.controller&&navigator.serviceWorker.controller.postMessage({type:'SB-TOKEN',token:sess.access_token});
+  navigator.serviceWorker.addEventListener('controllerchange',function(){postTok();});
+  postTok();
   document.getElementById('gvCard').hidden=false;
   var b=document.getElementById('b');b.hidden=false;
   say('');
-  b.addEventListener('click',function(){
+  b.addEventListener('click',async function(){
     var v=document.getElementById('gvVideo');
+    postTok();
+    await new Promise(function(r){setTimeout(r,150);});
     if(!v.dataset.ready){v.dataset.ready="1";v.src="/hls-test/hls/gallery/playlist.m3u8";}
     say('loading…');
     if(window.Hls&&Hls.isSupported()){

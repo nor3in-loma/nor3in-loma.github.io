@@ -11,8 +11,9 @@ async function nlHlsProxy(rel){
     const r=await fetch(base,{headers:H,cache:'no-store'});
     if(!r.ok)return new Response('upstream '+r.status,{status:r.status});
     const text=await r.text();
-    const out=text.split('\n').map(l=>{const t=l.trim();return (!t||t.startsWith('#'))?l:('/hls/'+t);}).join('\n');
-    return new Response(out,{headers:{'content-type':'application/vnd.apple.mpegurl','cache-control':'no-store'}});
+    // Segment lines stay relative: they resolve against this playlist's /hls-test/hls/ URL,
+    // which is exactly the prefix this scoped worker intercepts.
+    return new Response(text,{headers:{'content-type':'application/vnd.apple.mpegurl','cache-control':'no-store'}});
   }
   const r=await fetch(base,{headers:H,cache:'no-store'});
   return new Response(r.body,{status:r.status,headers:{'content-type':'video/mp2t','cache-control':'no-store'}});
