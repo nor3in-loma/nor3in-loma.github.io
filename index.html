@@ -1823,7 +1823,6 @@ function refresh(){
 }
 function nlSwTok(t){try{if(!navigator.serviceWorker)return;var w=navigator.serviceWorker.controller;if(w){w.postMessage({type:'SB-TOKEN',token:t});}else{navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.active)r.active.postMessage({type:'SB-TOKEN',token:t});return null;});}}catch(e){}}
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(sess)nlSwTok(sess.access_token);}catch(e){}});
-setInterval(function(){try{if(sess&&sess.access_token&&Date.now()<sess.exp)nlSwTok(sess.access_token);}catch(e){}},25000);
 function tok(){
   if(sess&&Date.now()<sess.exp){nlSwTok(sess.access_token);return Promise.resolve(sess.access_token);}
   return refresh().then(function(){nlSwTok(sess.access_token);return sess.access_token});
