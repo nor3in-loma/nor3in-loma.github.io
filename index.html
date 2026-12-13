@@ -359,10 +359,10 @@ Error generating stack: `+i.message+`
 
 
   <section class="sec" id="sec-photos">
-    <style>.phvideo{grid-column:1/-1}.phvideo video{width:100%;aspect-ratio:9/16;max-height:72vh;object-fit:cover;display:block;border-radius:13px;background:#000}</style>
+    <style>.phvideo{grid-column:1/-1}.phvideo video[hidden]{display:none}.phvideo video{width:100%;aspect-ratio:9/16;max-height:72vh;object-fit:cover;display:block;border-radius:13px;background:#000}</style>
     <h2>♥️ أنا وانتى</h2>
     <div id="photos"></div>
-    <div class="ph phvideo" id="gvCard" hidden><video id="gvVideo" playsinline preload="none" controls controlsList="nodownload"></video><p>الكلام عليكى😂♥️</p></div>
+    <div class="ph phvideo" id="gvCard" hidden><button id="gvPlay" class="btn pri" type="button">شغّلي الفيديو</button><video id="gvVideo" playsinline preload="none" controls controlsList="nodownload" hidden></video><div id="gvStatus" role="status" aria-live="polite"></div><p>الكلام عليكى😂♥️</p></div>
   </section>
 
 
@@ -1763,7 +1763,9 @@ function saveSess(s,keep){
   try{localStorage.setItem("nlSess",JSON.stringify(s));localStorage.setItem("xoWho",s.who)}catch(e){}
   return keep?Promise.resolve():purgeChatCaches(chatCacheKey(s));
 }
+var galleryVideoDispose=null;
 function clearSess(){
+  if(galleryVideoDispose)galleryVideoDispose();
   var old=sess;
   sess=null;
   var ov=$("chatOv");if(ov)ov.remove();if(curAudio)curAudio.pause();
@@ -1821,11 +1823,9 @@ function refresh(){
     throw 0;
   });
 }
-function nlSwTok(t){try{if(!navigator.serviceWorker)return;var w=navigator.serviceWorker.controller;if(w){w.postMessage({type:'SB-TOKEN',token:t});}else{navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.active)r.active.postMessage({type:'SB-TOKEN',token:t});return null;});}}catch(e){}}
-if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',function(){try{if(sess)nlSwTok(sess.access_token);}catch(e){}});
 function tok(){
-  if(sess&&Date.now()<sess.exp){nlSwTok(sess.access_token);return Promise.resolve(sess.access_token);}
-  return refresh().then(function(){nlSwTok(sess.access_token);return sess.access_token});
+  if(sess&&Date.now()<sess.exp){return Promise.resolve(sess.access_token);}
+  return refresh().then(function(){return sess.access_token});
 }
 function rest(method,path,body,keep){
   return tok().then(function(t){
@@ -2141,19 +2141,53 @@ function initPrivateYunus89(){
   window.nlFetchYunus89=function(){return fetchMedia("1-ayah-yunus-89.m4a")};
 }
 function initGalleryVideo(){
-  var v=$("gvVideo");if(!v||v.dataset.ready)return;v.dataset.ready="1";
-  var c=$("gvCard");if(c)c.hidden=false;
-  var started=false;
-  var begin=function(){
-    if(started)return;started=true;
-    try{if(sess)nlSwTok(sess.access_token);}catch(e){}
-    setTimeout(function(){
-      v.src="/hls/gallery/playlist.m3u8";
-      v.load();
-      var p=v.play();if(p&&p.catch)p.catch(function(){});
-    },150);
-  };
-  c.addEventListener("touchstart",begin,{passive:true});c.addEventListener("mousedown",begin);
+  var v=$("gvVideo"),c=$("gvCard"),b=$("gvPlay"),st=$("gvStatus");
+  if(!v||!c||!b||!st||v.dataset.ready)return;
+  var sessionKey=chatCacheKey(sess);if(!sameChatSession(sessionKey))return;
+  v.dataset.ready="1";c.hidden=false;
+  var player=null,pending=false,disposed=false,loadScript;
+  var base=new URL(SB+"/storage/v1/object/authenticated/gallery-media/gallery/");
+  var allowed=new Set(["playlist.m3u8","seg_00.ts","seg_01.ts","seg_02.ts","seg_03.ts","seg_04.ts"].map(function(n){return new URL(n,base).href}));
+  function status(s){st.textContent=s;}
+  function reset(){if(player){var p=player;player=null;p.destroy();}v.pause();v.removeAttribute("src");v.hidden=true;b.hidden=false;}
+  function dispose(){disposed=true;reset();c.hidden=true;v.removeAttribute("data-ready");window.removeEventListener("storage",changed);if(galleryVideoDispose===dispose)galleryVideoDispose=null;}
+  function changed(e){if((e.key===null||e.key==="nlSess")&&!sameChatSession(sessionKey))dispose();}
+  galleryVideoDispose=dispose;window.addEventListener("storage",changed);
+  function fail(s){if(disposed)return;reset();b.disabled=false;status(s);}
+  function authToken(){return sameChatSession(sessionKey)&&sess.access_token&&Date.now()<sess.exp?sess.access_token:null;}
+  function ensurePlayer(){
+    if(window.Hls)return Promise.resolve();
+    if(!loadScript)loadScript=new Promise(function(resolve,reject){
+      var script=document.createElement("script");script.src="/gallery-hls-1.7.5.min.js";
+      script.onload=resolve;script.onerror=function(){script.remove();loadScript=null;reject(new Error("player-load"));};document.head.appendChild(script);
+    });
+    return loadScript;
+  }
+  v.addEventListener("playing",function(){if(player&&!disposed)status("");});
+  v.addEventListener("loadeddata",function(){if(player&&!disposed&&v.paused)status("الفيديو جاهز، دوس تشغيل لو ما بدأش.");});
+  v.addEventListener("error",function(){if(player&&!disposed)fail("مشغّل الفيديو ما قدرش يفتحه.");});
+  b.addEventListener("click",async function(){
+    if(disposed||pending||player)return;
+    if(!sameChatSession(sessionKey)){dispose();return;}
+    pending=true;b.disabled=true;status("بيحمّل الفيديو…");
+    try{
+      await ensurePlayer();if(disposed||!sameChatSession(sessionKey))return;
+      if(!window.Hls||!window.Hls.isSupported()){fail("المتصفح ده ما بيدعمش طريقة التشغيل دي.");return;}
+      if(!authToken())await refresh();
+      if(disposed||!sameChatSession(sessionKey))return;
+      if(!authToken()){fail("تعذّر التحقق من جلسة الدخول.");return;}
+      var h=new Hls({enableWorker:false,preferManagedMediaSource:true,progressive:true,xhrSetup:function(x){x.abort();throw new Error("protected-media-fetch-required");},fetchSetup:function(context,init){
+        var t=authToken();if(!t||!allowed.has(context.url)){setTimeout(function(){if(player===h)fail("الفيديو ما اشتغلش. ممكن تحاول تاني.");},0);return Promise.reject(new Error("protected-media-request-refused"));}
+        var headers=new Headers(init.headers);headers.set("apikey",KEY);headers.set("Authorization","Bearer "+t);
+        return new Request(context.url,{method:"GET",headers:headers,signal:init.signal,mode:"cors",credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer"});
+      }});
+      player=h;v.hidden=false;b.hidden=true;v.disableRemotePlayback=true;
+      h.on(Hls.Events.ERROR,function(_,err){if(!err.fatal||player!==h)return;var code=Number(err.response&&err.response.code);fail(code===401||code===403?"تعذّر الوصول للفيديو من الجلسة دي.":"الفيديو ما اشتغلش. ممكن تحاول تاني.");});
+      h.attachMedia(v);h.loadSource(new URL("playlist.m3u8",base).href);
+      var play=v.play();if(play&&play.catch)play.catch(function(e){if(player===h&&e&&e.name==="NotAllowedError")status("دوس تشغيل على الفيديو.");});
+    }catch(e){if(!disposed)fail("تعذّر تحميل الفيديو. ممكن تحاول تاني.");}
+    finally{pending=false;if(!disposed&&!player)b.disabled=false;}
+  });
 }
 function initPrivateSong(){
   var a=$("clip5Audio"),b=$("clip5Play"),st=$("clip5Stat"),loading=false;
@@ -2787,7 +2821,6 @@ function initLudoInvites(){
   check();
 }
 function chatInit(){
-  if(sess)nlSwTok(sess.access_token);
   initPrivateSong();
   initPrivateYunus89();
   initGalleryVideo();
