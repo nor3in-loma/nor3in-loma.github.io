@@ -362,7 +362,7 @@ Error generating stack: `+i.message+`
     <style>.phvideo{grid-column:1/-1}.phvideo video[hidden]{display:none}.phvideo video{width:100%;aspect-ratio:9/16;max-height:72vh;object-fit:cover;display:block;border-radius:13px;background:#000}</style>
     <h2>♥️ أنا وانتى</h2>
     <div id="photos"></div>
-    <div class="ph phvideo" id="gvCard" hidden><button id="gvPlay" class="btn pri" type="button">شغّلي الفيديو</button><video id="gvVideo" playsinline preload="none" controls controlsList="nodownload" hidden></video><div id="gvStatus" role="status" aria-live="polite"></div><p id="gvOfflineStatus" role="status" aria-live="polite"></p><button id="gvRemove" class="btn" type="button" hidden>امسح التحميل</button><p>الكلام عليكى😂♥️</p></div>
+    <div class="ph phvideo" id="gvCard" hidden><button id="gvPlay" class="btn pri" type="button">شغّلي الفيديو</button><video id="gvVideo" playsinline preload="none" controls controlsList="nodownload" hidden></video><div id="gvStatus" role="status" aria-live="polite"></div><p id="gvOfflineStatus" role="status" aria-live="polite"></p><p>الكلام عليكى😂♥️</p></div>
   </section>
 
 
@@ -2228,8 +2228,8 @@ function galleryOffline(ops){
   return {save:save,ready:ready,remove:remove,loader:loader,revalidate:revalidate,clearMemory:clearMemory,manifest:location.origin+file(names[0])};
 }
 function initGalleryVideo(){
-  var v=$("gvVideo"),c=$("gvCard"),b=$("gvPlay"),st=$("gvStatus"),offlineText=$("gvOfflineStatus"),removeButton=$("gvRemove");
-  if(!v||!c||!b||!st||!offlineText||!removeButton||v.dataset.ready)return;
+  var v=$("gvVideo"),c=$("gvCard"),b=$("gvPlay"),st=$("gvStatus"),offlineText=$("gvOfflineStatus");
+  if(!v||!c||!b||!st||!offlineText||v.dataset.ready)return;
   var sessionKey=chatCacheKey(sess);if(!sameChatSession(sessionKey))return;
   v.dataset.ready="1";c.hidden=false;
   var player=null,pending=false,disposed=false,loadScript;
@@ -2255,7 +2255,7 @@ function initGalleryVideo(){
   async function savedStatus(){
     var id=storageUiEpoch, saved=false;try{saved=await local.ready();}catch(e){}
     if(!valid()||id!==storageUiEpoch)return false;
-    removeButton.hidden=!saved;offlineText.textContent=saved?"جاهز للتشغيل بدون نت":"";return saved;
+    offlineText.textContent=saved?"جاهز للتشغيل بدون نت":"";return saved;
   }
   async function reconcile(){
     if(checking||!valid())return;checking=true;
@@ -2265,9 +2265,6 @@ function initGalleryVideo(){
     }catch(e){}finally{checking=false;}
   }
   function stopAndRemove(){storageUiEpoch++;attempted=true;reset();return local.remove();}
-  removeButton.onclick=async function(){
-    await stopAndRemove();if(valid()){await savedStatus();offlineText.textContent="اتمسح الحفظ بدون نت.";}
-  };
   window.addEventListener("online",reconcile);
   savedStatus();if(navigator.onLine)reconcile();
   function status(s){st.textContent=s;}
@@ -2290,9 +2287,9 @@ function initGalleryVideo(){
     if(localPlayback||attempted||!navigator.onLine)return;
     attempted=true;var id=storageUiEpoch;
     if(await savedStatus()||!valid()||id!==storageUiEpoch){local.clearMemory();return;}
-    offlineText.textContent="بيتحفظ جوّه التطبيق أو الموقع…";removeButton.hidden=false;
+    offlineText.textContent="بيتحفظ جوّه التطبيق أو الموقع…";
     try{await local.save();if(id===storageUiEpoch)await savedStatus();}
-    catch(e){if(valid()&&id===storageUiEpoch){removeButton.hidden=true;offlineText.textContent="الحفظ بدون نت ما كملش. الفيديو يقدر يشتغل بالنت.";}}
+    catch(e){if(valid()&&id===storageUiEpoch){offlineText.textContent="الحفظ بدون نت ما كملش. الفيديو يقدر يشتغل بالنت.";}}
   });
   v.addEventListener("loadeddata",function(){if(player&&!disposed&&v.paused)status("الفيديو جاهز، دوس تشغيل لو ما بدأش.");});
   v.addEventListener("error",function(){if(player&&!disposed)fail("مشغّل الفيديو ما قدرش يفتحه.");});
