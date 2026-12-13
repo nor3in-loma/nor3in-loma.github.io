@@ -1,0 +1,31 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اختبار تشغيل فيديو تجريبي</title><style>body{font:18px system-ui;margin:1.5rem auto;padding:0 1rem;max-width:28rem}video{display:block;width:100%;max-height:50vh;background:#111}button{font:inherit;padding:.6em 1em}</style>
+<h1>اختبار تشغيل</h1><p>فيديو تجريبي فقط. الاختبار مش بيستخدم حسابك ولا فيديوك.</p>
+<button id="start" type="button">ابدأ الاختبار</button><video id="v" controls playsinline disableremoteplayback preload="none" hidden></video><p id="status" role="status" aria-live="polite"></p>
+<script src="./hls.min.js"></script><script>
+const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const twaSignal = document.referrer.startsWith('android-app://');
+const context = standalone ? 'تطبيق مستقل' : twaSignal ? 'فتح من تطبيق أندرويد' : 'وضع التطبيق غير مؤكد';
+const supported = !!window.Hls && Hls.isSupported();
+const state = {context,supported,managed:!!window.ManagedMediaSource,mediaSource:!!window.MediaSource};
+const status = document.getElementById('status'), v = document.getElementById('v'), b = document.getElementById('start');
+function report(message){status.textContent=context+' | '+message;document.title=JSON.stringify({...state,message});}
+report(supported?'المشغّل مدعوم':'المشغّل غير مدعوم');
+b.disabled=!supported;
+b.onclick=()=>{
+  b.disabled=true; v.hidden=false; v.disableRemotePlayback=true;
+  const base = new URL('./segments/',location.href);
+  const allowed = new Set(['playlist.m3u8','seg_00.ts','seg_01.ts'].map(n=>new URL(n,base).href));
+  const h=new Hls({enableWorker:false,preferManagedMediaSource:true,xhrSetup(x,url){
+    if(!allowed.has(url)) throw new Error('unexpected fixture URL');
+    x.open('GET',url,true);x.setRequestHeader('X-Playback-Check','harmless-fixture');
+  }});
+  h.on(Hls.Events.ERROR,(_,err)=>{if(err.fatal){report('فشل: '+err.details);h.destroy();}});
+  v.addEventListener('loadeddata',()=>report('الفيديو جاهز، دوس تشغيل لو ما بدأش'),{once:true});
+  v.addEventListener('playing',()=>report('بدأ التشغيل'));
+  v.addEventListener('ended',()=>report('نجح الاختبار: الفيديو اشتغل للنهاية'));
+  v.addEventListener('error',()=>report('فشل: مشغّل الفيديو '+(v.error?.code||'')));
+  report('بيحمّل الفيديو التجريبي');
+  h.attachMedia(v);h.loadSource(new URL('playlist.m3u8',base).href);
+  const p=v.play();if(p)p.catch(()=>{});
+};
+</script></html>
