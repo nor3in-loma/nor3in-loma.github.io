@@ -680,6 +680,7 @@ Error generating stack: `+i.message+`
       <div id="domStatus" class="xo-status" aria-live="polite"></div>
       <div class="dm-pool" id="domOpp"></div>
       <div class="dm-board" id="domBoard" dir="ltr" tabindex="0" role="region" aria-label="سلسلة الدومينو بالعرض"></div>
+      <p id="domLandingHint" class="dm-landing-note" aria-live="polite" hidden></p>
       <div class="dm-ends" id="domEnds"></div>
       <div class="dm-dock"><div class="dm-hand" id="domHand" dir="ltr"></div></div>
       <div id="domSide" style="display:none;gap:8px;max-width:340px;margin:8px auto 0"></div>
@@ -912,6 +913,15 @@ return{draw:draw};
 #domOv .dm-board .dm-p{width:clamp(2px,.7vw,4px);height:clamp(2px,.7vw,4px)}
 #domOv .dm-board .dm-t::after{width:2px;height:2px;box-shadow:none}
 #domOv .dm-board .dm-t.pop{outline:2px solid #ffe3a0;outline-offset:0}
+#domOv .dm-board .dm-landing{appearance:none;border:2px dashed currentColor;cursor:pointer;color:#d3edff;background:#1e445a;box-shadow:none;outline-offset:2px}
+#domOv .dm-board .dm-landing[data-dom-land="R"]{color:#ffe4a4;background:#544321}
+#domOv .dm-board .dm-landing::after{display:none}
+#domOv .dm-board .dm-landing .dm-p{background:currentColor}
+#domOv .dm-board .dm-landing .dm-hf:first-child{border-color:currentColor}
+#domOv .dm-board .dm-landing:focus-visible{outline:2px solid currentColor}
+#domOv .dm-board .dm-first{justify-content:center}
+#domOv .dm-landing-note{margin:6px 0 0;text-align:center;font-size:.82rem;color:#c9d3f5}
+#domOv .dm-landing-note[hidden]{display:none}
 #domOv .dm-board .dm-t.end-a{background:#dcecff}
 #domOv .dm-board .dm-t.end-b{background:#ffeac2}
 #domOv .dm-ends,#domOv #domSide{direction:ltr}
@@ -1444,18 +1454,27 @@ function render(){
     st.textContent=mt?"دورك 💜":"الموبايل بيفكر... 🤔";
   }else st.textContent=mt?("دورك يا "+NM[me]+" 💜"):("دور "+NM[s.turn]+"...");
   $("domOpp").innerHTML='<span>🎯 لحد 100 نقطة</span><span>🥡 الشوربة: '+toAr(s.by.length)+'</span><span>جولة '+toAr(s.round)+'</span>'+(s.win&&s.why==="block"?'<span>النقط: انت '+toAr(sum(mine))+' / '+nmOf(opp)+' '+toAr(sum(s.h[opp]))+'</span>':'');
-  var bd=$("domBoard"),h="",size=Math.max(5,Math.ceil(s.ch.length/3));
-  if(!s.ch.length)h='<div class="note dm-empty">لسه مفيش قطع على الترابيزة، ابدأ بأي قطعة</div>';
-  for(var k=0;k<s.ch.length;k+=size){
-    var reverse=(Math.floor(k/size)%2)===1,limit=Math.min(k+size,s.ch.length);
-    h+='<div class="dm-chain-row'+(reverse?' backwards':'')+(limit<s.ch.length?' next':'')+'" style="--n:'+size+'">';
+  var e=ends(s),wanted=!s.win&&mt&&pendingSel!==null?mine[pendingSel]:null;
+  var choices=wanted?sidesOf(s,wanted):[],entries=s.ch.map(function(t,j){return {t:t,index:j};});
+  if(choices.indexOf("L")>=0)entries.unshift({t:wanted[1]===e[0]?wanted:[wanted[1],wanted[0]],side:"L"});
+  if(choices.indexOf("R")>=0)entries.push({t:!e||wanted[0]===e[1]?wanted:[wanted[1],wanted[0]],side:"R"});
+  var bd=$("domBoard"),h="",size=Math.max(5,Math.ceil(entries.length/3));
+  if(!entries.length)h='<div class="note dm-empty">لسه مفيش قطع على الترابيزة، ابدأ بأي قطعة</div>';
+  for(var k=0;k<entries.length;k+=size){
+    var reverse=(Math.floor(k/size)%2)===1,limit=Math.min(k+size,entries.length);
+    h+='<div class="dm-chain-row'+(reverse?' backwards':'')+(limit<entries.length?' next':'')+(!e?' dm-first':'')+'" style="--n:'+size+'">';
     for(var j=k;j<limit;j++){
-      var t=s.ch[j];h+=tileHtml(reverse?[t[1],t[0]]:t,'h s'+(j===s.lx?' pop':'')+(j===0?' end-a':'')+(j===s.ch.length-1?' end-b':''));
+      var item=entries[j],t=reverse?[item.t[1],item.t[0]]:item.t,idx=item.index;
+      if(item.side){
+        var where=!e?'نزّل القطعة هنا':(item.side==='L'?'نزّل القطعة جنب شمال':'نزّل القطعة جنب يمين');
+        h+='<button type="button" class="dm-t h s dm-landing" data-dom-land="'+item.side+'" aria-label="'+where+'">'+half(t[0])+half(t[1])+'</button>';
+      }else h+=tileHtml(t,'h s'+(idx===s.lx?' pop':'')+(idx===0?' end-a':'')+(idx===s.ch.length-1?' end-b':''));
     }
     h+='</div>';
   }
+  var hint=$("domLandingHint");hint.hidden=!choices.length;
+  hint.textContent=choices.length>1?'اختار مكان من المكانين المعلّمين.':'دوس على المكان المعلّم عشان تنزّل القطعة.';
   if(bd._chainHTML!==h){bd.innerHTML=h;bd._chainHTML=h;}
-  var e=ends(s);
   function endPreview(t,side,n){
     return '<div class="dm-endcard '+side+'">'+tileHtml(t,'h')+'<span>'+(side==='left'?'جنب شمال':'جنب يمين')+'<br>مفتوح: '+toAr(n)+'</span></div>';
   }
@@ -1473,10 +1492,13 @@ function render(){
   }
   act.innerHTML=ah;
   var sd=$("domSide");
-  if(pendingSel!==null&&mt&&!s.win){
+  if(choices.length){
     sd.style.display="flex";
-    sd.innerHTML='<button class="btn pri dm-sb" id="domL" type="button" style="margin:0">جنب شمال ('+toAr(e[0])+')</button><button class="btn pri dm-sb" id="domR" type="button" style="margin:0">جنب يمين ('+toAr(e[1])+')</button>';
-  }else{sd.style.display="none";sd.innerHTML=""}
+    sd.innerHTML=choices.map(function(side){
+      var label=!e?'نزّل القطعة':(side==='L'?'جنب شمال ('+toAr(e[0])+')':'جنب يمين ('+toAr(e[1])+')');
+      return '<button class="btn pri dm-sb" id="dom'+side+'" type="button" style="margin:0">'+label+'</button>';
+    }).join("");
+  }else{sd.style.display="none";sd.innerHTML="";}
   if(s.win&&((sc.X||0)>=100||(sc.O||0)>=100)){var mw=(sc.X||0)>=(sc.O||0)?"X":"O";st.innerHTML+="<br>🏆 "+(mw===me?"انت كسبت الماتش كله!":nmOf(mw)+" كسب الماتش كله!")}
   $("domAgain").style.display=s.win?"":"none";
   renderPeer();
@@ -1506,9 +1528,12 @@ function onHand(i){
   var sd=sidesOf(state,t);
   if(!sd.length){msg("القطعة دي مش بتناسب أي طرف");return}
   msg("");
-  var e=ends(state);
-  if(sd.length===1||(e&&e[0]===e[1])){humanPlay(i,sd[0]==="L"&&sd.length===1?"L":"R");return}
-  pendingSel=i;render();
+  pendingSel=pendingSel===i?null:i;render();
+}
+function confirmLanding(side){
+  if(!state||state.win||pendingSel===null)return;
+  var p=meP(),t=state.h[p][pendingSel];
+  if(state.turn===p&&t&&sidesOf(state,t).indexOf(side)>=0)humanPlay(pendingSel,side);
 }
 function humanDraw(){var p=meP();if(state.turn!==p||state.win)return;doDraw(state,p);commit()}
 function humanPass(){var p=meP();if(state.turn!==p||state.win)return;doPass(state,p);commit()}
@@ -1735,6 +1760,7 @@ document.addEventListener("click",function(ev){
   var hd=t.closest&&t.closest("#domHand .dm-t");
   if(hd){onHand(+hd.getAttribute("data-i"));return}
   var b=t.closest&&t.closest("button");if(!b)return;
+  if(b.hasAttribute("data-dom-land")){confirmLanding(b.getAttribute("data-dom-land"));return;}
   switch(b.id){
     case "domBtn":openOv();break;
     case "domX":closeOv();break;
@@ -1754,8 +1780,8 @@ document.addEventListener("click",function(ev){
     case "domEasy":startSolo("easy");break;
     case "domMid":startSolo("mid");break;
     case "domHard":startSolo("hard");break;
-    case "domL":if(pendingSel!==null)humanPlay(pendingSel,"L");break;
-    case "domR":if(pendingSel!==null)humanPlay(pendingSel,"R");break;
+    case "domL":confirmLanding("L");break;
+    case "domR":confirmLanding("R");break;
     case "domDraw":humanDraw();break;
     case "domPass":humanPass();break;
     case "domAgain":newRound();break;
