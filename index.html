@@ -679,6 +679,7 @@ Error generating stack: `+i.message+`
       <div class="dm-hud" id="domScore"></div>
       <div id="domStatus" class="xo-status" aria-live="polite"></div>
       <div class="dm-pool" id="domOpp"></div>
+      <section id="domChallenge" class="dm-challenge" aria-label="تحدي الجولة" hidden></section>
       <div class="dm-board" id="domBoard" dir="ltr" tabindex="0" role="region" aria-label="سلسلة الدومينو بالعرض"></div>
       <p id="domLandingHint" class="dm-landing-note" aria-live="polite" hidden></p>
       <div class="dm-ends" id="domEnds"></div>
@@ -942,9 +943,19 @@ return{draw:draw};
 #domOv .dm-ends .dm-pill{direction:rtl}
 #domOv .dm-ends .dm-pill:first-child{background:#b8dcff;color:#12375c}
 #domOv .dm-ends .dm-pill:last-child{background:#ffdd99;color:#593400}
-#domOv .dm-footer{flex:none;padding:8px 14px max(10px,env(safe-area-inset-bottom));background:#111a35;border-top:1px solid rgba(124,92,255,.24)}
+#domOv .dm-footer{flex:none;background:#1b2443;border-top:1px solid #465782}
 #domOv .dm-footer[hidden]{display:none}
-#domOv .dm-footer .btn{margin:0;padding:8px;min-height:40px}
+#domOv .dm-footer .btn{display:block;width:100%;margin:0;padding:13px 12px max(13px,env(safe-area-inset-bottom));min-height:48px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#fff;font-weight:800}
+#domOv .dm-footer .btn:focus-visible{outline:2px solid #a99bff;outline-offset:-4px}
+@media(max-width:640px){#domOv.dm-in-game[open]{position:fixed;inset:auto 0 0;margin:0;width:100%;height:100vh;height:100dvh;border-bottom:0;border-radius:18px 18px 0 0}}
+
+#domOv .dm-challenge{margin:0 0 10px;padding:10px 12px;border:1px solid #7e6bd5;border-radius:14px;background:linear-gradient(135deg,#30245c,#143446);text-align:start;color:#f4eeff}
+#domOv .dm-challenge[hidden]{display:none}
+#domOv .dm-challenge header{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:800}
+#domOv .dm-challenge small{color:#f4d39b;font-weight:700}
+#domOv .dm-goals{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#domOv .dm-goal{flex:1 1 115px;border:1px solid #887cb2;background:#171c38;padding:5px 8px;border-radius:9px;font-size:.8rem;white-space:nowrap}
+#domOv .dm-goal.done{color:#c7ffdd;border-color:#61d7a6}
 #domOv .dm-t{background:linear-gradient(160deg,#fffaf0,#eadfc6 70%,#d8cba9);border:2px solid #bfae8a;box-shadow:0 3px 6px rgba(0,0,0,.45),inset 0 1px 0 #fff}
 #domOv .dm-t::after{background:#8a7a52;box-shadow:0 0 0 2px #fffaf0}
 #domOv .dm-t.h .dm-hf:first-child{border-right:2px solid #a89868}
@@ -1454,6 +1465,13 @@ function render(){
     st.textContent=mt?"دورك 💜":"الموبايل بيفكر... 🤔";
   }else st.textContent=mt?("دورك يا "+NM[me]+" 💜"):("دور "+NM[s.turn]+"...");
   $("domOpp").innerHTML='<span>🎯 لحد 100 نقطة</span><span>🥡 الشوربة: '+toAr(s.by.length)+'</span><span>جولة '+toAr(s.round)+'</span>'+(s.win&&s.why==="block"?'<span>النقط: انت '+toAr(sum(mine))+' / '+nmOf(opp)+' '+toAr(sum(s.h[opp]))+'</span>':'');
+  var duel=$("domChallenge");duel.hidden=mode!=="online";
+  if(!duel.hidden){
+    var doubles=s.ch.filter(function(t){return t[0]===t[1];}).length;
+    var long=s.ch.length>=12,three=doubles>=3,done=long&&three;
+    function goal(label,current,target){return '<span class="dm-goal'+(current>=target?' done':'')+'">'+(current>=target?'✓ ':'')+label+' <b dir="ltr">'+toAr(Math.min(current,target))+'/'+toAr(target)+'</b></span>';}
+    duel.innerHTML='<header><span>تحدي الجولة سوا</span><small>'+(done?'التحدي اكتمل!':(s.win?'الجولة خلصت':'هدف ليكم انتوا الاتنين'))+'</small></header><div class="dm-goals">'+goal('سلسلة طويلة',s.ch.length,12)+goal('قطع دبل',doubles,3)+'</div>';
+  }
   var e=ends(s),wanted=!s.win&&mt&&pendingSel!==null?mine[pendingSel]:null;
   var choices=wanted?sidesOf(s,wanted):[],entries=s.ch.map(function(t,j){return {t:t,index:j};});
   if(choices.indexOf("L")>=0)entries.unshift({t:wanted[1]===e[0]?wanted:[wanted[1],wanted[0]],side:"L"});
@@ -1686,7 +1704,7 @@ function onMessage(t,payload){
   if(t===topic("state")){if(state&&typeof d.n==="number"&&d.n<state.n)return;state=d;pendingSel=null;if(mode==="online"&&myMark){try{render()}catch(e){}}}
 }
 function enterGame(){
-  $("domFooter").hidden=false;
+  $("domOv").classList.add("dm-in-game");$("domFooter").hidden=false;
   show("domMenu",false);show("domWho",false);show("domLvl",false);show("domGame",true);show("domCodeCard",mode==="online");
   $("domCodeShow").textContent=code?toAr(code):"";
   render();
@@ -1724,7 +1742,7 @@ function leaveRoom(){
   code=null;state=null;myMark=null;lastPeer=0;host=false;subbed=false;mode="menu";pendingSel=null;devBusy=false;
   show("domGame",false);show("domLvl",false);showWho();refreshResume();msg("");
 }
-function showWho(){$("domFooter").hidden=true;show("domWho",!who);show("domMenu",!!who);show("domGame",false);show("domLvl",false)}
+function showWho(){$("domOv").classList.remove("dm-in-game");$("domFooter").hidden=true;show("domWho",!who);show("domMenu",!!who);show("domGame",false);show("domLvl",false)}
 function refreshResume(){
   var v=recall(),b=$("domResume");if(!b)return;
   if(v){b.style.display="";b.textContent="🔁 ارجع لآخر لعبة (كود "+toAr(v.code)+")"}else b.style.display="none";
