@@ -1457,7 +1457,7 @@ function render(){
   if(bd._chainHTML!==h){bd.innerHTML=h;bd._chainHTML=h;}
   var e=ends(s);
   function endPreview(t,side,n){
-    return '<div class="dm-endcard '+side+'">'+tileHtml(t,'h')+'<span>'+(side==='left'?'بداية السلسلة':'نهاية السلسلة')+'<br>مفتوح: '+toAr(n)+'</span></div>';
+    return '<div class="dm-endcard '+side+'">'+tileHtml(t,'h')+'<span>'+(side==='left'?'جنب شمال':'جنب يمين')+'<br>مفتوح: '+toAr(n)+'</span></div>';
   }
   $("domEnds").innerHTML=e?endPreview(s.ch[0],'left',e[0])+endPreview(s.ch[s.ch.length-1],'right',e[1]):"";
   var hh="";
@@ -1475,7 +1475,7 @@ function render(){
   var sd=$("domSide");
   if(pendingSel!==null&&mt&&!s.win){
     sd.style.display="flex";
-    sd.innerHTML='<button class="btn pri dm-sb" id="domL" type="button" style="margin:0">بداية السلسلة ('+toAr(e[0])+')</button><button class="btn pri dm-sb" id="domR" type="button" style="margin:0">نهاية السلسلة ('+toAr(e[1])+')</button>';
+    sd.innerHTML='<button class="btn pri dm-sb" id="domL" type="button" style="margin:0">جنب شمال ('+toAr(e[0])+')</button><button class="btn pri dm-sb" id="domR" type="button" style="margin:0">جنب يمين ('+toAr(e[1])+')</button>';
   }else{sd.style.display="none";sd.innerHTML=""}
   if(s.win&&((sc.X||0)>=100||(sc.O||0)>=100)){var mw=(sc.X||0)>=(sc.O||0)?"X":"O";st.innerHTML+="<br>🏆 "+(mw===me?"انت كسبت الماتش كله!":nmOf(mw)+" كسب الماتش كله!")}
   $("domAgain").style.display=s.win?"":"none";
