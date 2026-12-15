@@ -679,18 +679,18 @@ Error generating stack: `+i.message+`
       <div class="dm-hud" id="domScore"></div>
       <div id="domStatus" class="xo-status" aria-live="polite"></div>
       <div class="dm-pool" id="domOpp"></div>
-      <div class="dm-board" id="domBoard" dir="ltr"></div>
+      <div class="dm-board" id="domBoard" dir="ltr" tabindex="0" role="region" aria-label="سلسلة الدومينو بالطول"></div>
       <div class="dm-ends" id="domEnds"></div>
       <div class="dm-dock"><div class="dm-hand" id="domHand" dir="ltr"></div></div>
       <div id="domSide" style="display:none;gap:8px;max-width:340px;margin:8px auto 0"></div>
       <div id="domAct" style="display:flex;gap:8px;max-width:340px;margin:8px auto 0;justify-content:center"></div>
       <div style="display:flex;gap:8px;max-width:340px;margin:10px auto 0">
         <button class="btn pri" id="domAgain" type="button" style="margin:0">🔄 جولة جديدة</button>
-        <button class="btn" id="domLeave" type="button" style="margin:0">🚪 خروج</button>
       </div>
       <div class="note" id="domMsg2" style="min-height:1.6em;text-align:center"></div>
     </div>
   </div>
+  <footer class="dm-footer" id="domFooter" hidden><button class="btn" id="domLeave" type="button">خروج</button></footer>
 </dialog>
 
 <dialog class="dn-ov" id="adhkarOv" aria-label="أذكار الصباح والمساء">
@@ -901,15 +901,15 @@ return{draw:draw};
 @keyframes pxoDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 #domOv .dm-board{background:radial-gradient(ellipse at 50% 35%,#1b6b4e,#0e3d2f 70%,#0a2a21);border:6px solid #5a3a22;box-shadow:inset 0 4px 24px rgba(0,0,0,.55),0 6px 20px rgba(0,0,0,.3)}
 #domOv[open]{box-sizing:border-box;width:min(calc(100% - 12px),780px);height:min(calc(100dvh - 12px),940px);max-width:none;max-height:none}
-#domOv .dm-board{display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-content:normal;box-sizing:border-box;gap:9px;min-height:clamp(238px,35dvh,335px);max-height:none;overflow:visible;padding:14px 17px}
-#domOv .dm-chain-row{position:relative;display:flex;gap:4px;flex:0 0 auto;direction:ltr}
-#domOv .dm-chain-row.backwards{flex-direction:row-reverse}
-#domOv .dm-chain-row.next::after{content:"";position:absolute;top:50%;height:calc(100% + 9px);width:9px;border:2px solid #dbbd72;border-left:0;border-radius:0 9px 9px 0;right:-11px;pointer-events:none}
-#domOv .dm-chain-row.next.backwards::after{right:auto;left:-11px;border-left:2px solid #dbbd72;border-right:0;border-radius:9px 0 0 9px}
-#domOv .dm-board .dm-t.h.s{width:calc((100% - 16px)/5);height:auto;aspect-ratio:2;min-width:0}
-#domOv .dm-board .dm-hf{padding:2px;min-width:0}
-#domOv .dm-board .dm-p{width:clamp(3px,1.1vw,6px);height:clamp(3px,1.1vw,6px)}
-#domOv .dm-board .dm-t.pop{outline:2px solid #ffe3a0;outline-offset:0}
+#domOv .dm-board{display:block;box-sizing:border-box;height:clamp(260px,45dvh,465px);min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#a7834d #103d31;scroll-padding:16px;padding:14px 16px}
+#domOv .dm-footer{flex:none;padding:8px 14px max(10px,env(safe-area-inset-bottom));background:#111a35;border-top:1px solid rgba(124,92,255,.24)}
+#domOv .dm-footer[hidden]{display:none}
+#domOv .dm-footer .btn{margin:0;padding:8px;min-height:40px}
+#domOv .dm-board .dm-empty{min-height:100%;display:grid;place-items:center;text-align:center}
+#domOv .dm-chain{display:flex;flex-direction:column;align-items:center;gap:3px;margin:auto;width:max-content;padding:4px 10px;direction:ltr}
+#domOv .dm-chain .dm-t.v.s{width:38px;height:62px;flex:none}
+#domOv .dm-chain .dm-hf{padding:2px;min-height:0}
+#domOv .dm-chain .dm-t.pop{outline:2px solid #ffe3a0;outline-offset:0}
 #domOv .dm-t{background:linear-gradient(160deg,#fffaf0,#eadfc6 70%,#d8cba9);border:2px solid #bfae8a;box-shadow:0 3px 6px rgba(0,0,0,.45),inset 0 1px 0 #fff}
 #domOv .dm-t::after{background:#8a7a52;box-shadow:0 0 0 2px #fffaf0}
 #domOv .dm-t.h .dm-hf:first-child{border-right:2px solid #a89868}
@@ -1419,19 +1419,22 @@ function render(){
     st.textContent=mt?"دورك 💜":"الموبايل بيفكر... 🤔";
   }else st.textContent=mt?("دورك يا "+NM[me]+" 💜"):("دور "+NM[s.turn]+"...");
   $("domOpp").innerHTML='<span>🎯 لحد 100 نقطة</span><span>🥡 الشوربة: '+toAr(s.by.length)+'</span><span>جولة '+toAr(s.round)+'</span>'+(s.win&&s.why==="block"?'<span>النقط: انت '+toAr(sum(mine))+' / '+nmOf(opp)+' '+toAr(sum(s.h[opp]))+'</span>':'');
-  var bd=$("domBoard"),h="";
-  if(!s.ch.length)h='<div class="note" style="margin:auto">لسه مفيش قطع على الترابيزة، ابدأ بأي قطعة</div>';
-  for(var k=0;k<s.ch.length;k+=5){
-    var reverse=(Math.floor(k/5)%2)===1,limit=Math.min(k+5,s.ch.length);
-    h+='<div class="dm-chain-row'+(reverse?' backwards':'')+(limit<s.ch.length?' next':'')+'">';
-    for(var j=k;j<limit;j++){
-      var t=s.ch[j];h+=tileHtml(reverse?[t[1],t[0]]:t,'h s'+(j===s.lx?' pop':''));
-    }
+  var bd=$("domBoard"),h="",before=bd._tileCount,top=bd.scrollTop;
+  if(!s.ch.length)h='<div class="note dm-empty">لسه مفيش قطع على الترابيزة، ابدأ بأي قطعة</div>';
+  else{
+    h='<div class="dm-chain">';
+    s.ch.forEach(function(t,k){h+=tileHtml(t,'v s'+(k===s.lx?' pop':''));});
     h+='</div>';
   }
-  bd.innerHTML=h;
+  if(bd._round!==s.round||before===undefined||!s.ch.length){top=0;before=0;}
+  if(bd._chainHTML!==h){bd.innerHTML=h;bd._chainHTML=h;}
+  bd._tileCount=s.ch.length;bd._round=s.round;bd.scrollTop=top;
+  if(before&&s.ch.length>before){
+    if(s.lx===0)bd.scrollTop=0;
+    else if(s.lx===s.ch.length-1)bd.scrollTop=bd.scrollHeight;
+  }
   var e=ends(s);
-  $("domEnds").innerHTML=e?'<span class="dm-pill">◀ '+toAr(e[0])+'</span><span class="dm-pill">'+toAr(e[1])+' ▶</span>':"";
+  $("domEnds").innerHTML=e?'<span class="dm-pill">↑ فوق '+toAr(e[0])+'</span><span class="dm-pill">تحت '+toAr(e[1])+' ↓</span>':"";
   var hh="";
   mine.forEach(function(t,i){
     var ok=!s.win&&mt&&sidesOf(s,t).length>0;
@@ -1447,7 +1450,7 @@ function render(){
   var sd=$("domSide");
   if(pendingSel!==null&&mt&&!s.win){
     sd.style.display="flex";
-    sd.innerHTML='<button class="btn pri dm-sb" id="domL" type="button" style="margin:0">◀ الشمال ('+toAr(e[0])+')</button><button class="btn pri dm-sb" id="domR" type="button" style="margin:0">اليمين ('+toAr(e[1])+') ▶</button>';
+    sd.innerHTML='<button class="btn pri dm-sb" id="domL" type="button" style="margin:0">↑ فوق ('+toAr(e[0])+')</button><button class="btn pri dm-sb" id="domR" type="button" style="margin:0">تحت ('+toAr(e[1])+') ↓</button>';
   }else{sd.style.display="none";sd.innerHTML=""}
   if(s.win&&((sc.X||0)>=100||(sc.O||0)>=100)){var mw=(sc.X||0)>=(sc.O||0)?"X":"O";st.innerHTML+="<br>🏆 "+(mw===me?"انت كسبت الماتش كله!":nmOf(mw)+" كسب الماتش كله!")}
   $("domAgain").style.display=s.win?"":"none";
@@ -1633,6 +1636,7 @@ function onMessage(t,payload){
   if(t===topic("state")){if(state&&typeof d.n==="number"&&d.n<state.n)return;state=d;pendingSel=null;if(mode==="online"&&myMark){try{render()}catch(e){}}}
 }
 function enterGame(){
+  $("domFooter").hidden=false;
   show("domMenu",false);show("domWho",false);show("domLvl",false);show("domGame",true);show("domCodeCard",mode==="online");
   $("domCodeShow").textContent=code?toAr(code):"";
   render();
@@ -1665,12 +1669,13 @@ function startJoin(c){
   });
 }
 function leaveRoom(){
+  var bd=$("domBoard");if(bd){bd.scrollTop=0;bd._tileCount=0;bd._round=undefined;}
   if(pingT){clearInterval(pingT);pingT=null}
   if(client&&clientOk&&code){try{client.unsubscribe([topic("state"),topic("ping")])}catch(e){}}
   code=null;state=null;myMark=null;lastPeer=0;host=false;subbed=false;mode="menu";pendingSel=null;devBusy=false;
   show("domGame",false);show("domLvl",false);showWho();refreshResume();msg("");
 }
-function showWho(){show("domWho",!who);show("domMenu",!!who);show("domGame",false);show("domLvl",false)}
+function showWho(){$("domFooter").hidden=true;show("domWho",!who);show("domMenu",!!who);show("domGame",false);show("domLvl",false)}
 function refreshResume(){
   var v=recall(),b=$("domResume");if(!b)return;
   if(v){b.style.display="";b.textContent="🔁 ارجع لآخر لعبة (كود "+toAr(v.code)+")"}else b.style.display="none";
