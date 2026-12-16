@@ -3380,7 +3380,7 @@ var cur="";
 function setMsg(t){cur=t;$("ktMsg").textContent=t}
 function seededOrder(n,seed){var a=[],i;for(i=0;i<n;i++)a.push(i);var s=seed>>>0;function rnd(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}for(i=a.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),tmp=a[i];a[i]=a[j];a[j]=tmp}return a}function todayIdx(){var L=D.M.length,d=dayIdx();return seededOrder(L,Math.floor(d/L)+1)[d%L]}function pickM(d){var L=D.M.length;return D.M[seededOrder(L,Math.floor(d/L)+1)[d%L]]}function todayMsg(){return pickM(dayIdx()-1)[0]}
 var specialDailyClock=new Intl.DateTimeFormat("sv-SE",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"});
-function specialDailyActive(now){var cairoDay=specialDailyClock.format(now);return cairoDay==="2026-12-16"||cairoDay==="2026-12-17";}
+function specialDailyActive(now){return specialDailyClock.format(now)==="2026-12-17";}
 function dailyCardKey(){return dayIdx()+":"+specialDailyActive(Date.now());}
 function drawDailyCard(){
   setMsg(todayMsg());
