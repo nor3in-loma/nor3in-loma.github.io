@@ -3317,6 +3317,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #ktSec .kt-head{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;color:#2d2410}
 #ktSec .kt-head i{font-style:normal;display:flex;align-items:center}
 #ktSec .kt-msg{margin:10px 0 4px;font-size:1.1rem;line-height:1.9;min-height:3.6em;color:#3a2c10;text-align:center}
+#ktSec .kt-msg .demo-lines li+li{margin-top:5px}#ktSec .kt-msg .demo-lines li::marker{color:#9a6631}
 #ktSec .kt-ref{color:#8a6d2e;font-size:.85rem;text-align:center}
 #ktSec .kt-acts{display:flex;gap:8px;justify-content:space-between;margin-top:6px}
 #ktSec .kt-acts button{flex:1;border:0;background:transparent;color:#2d2410;border-radius:12px;padding:8px 4px;font-weight:800;font-size:.85rem;white-space:nowrap;cursor:pointer}
@@ -3378,6 +3379,13 @@ function share(txt){if(navigator.share){navigator.share({text:txt}).catch(functi
 var cur="";
 function setMsg(t){cur=t;$("ktMsg").textContent=t}
 function seededOrder(n,seed){var a=[],i;for(i=0;i<n;i++)a.push(i);var s=seed>>>0;function rnd(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}for(i=a.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),tmp=a[i];a[i]=a[j];a[j]=tmp}return a}function todayIdx(){var L=D.M.length,d=dayIdx();return seededOrder(L,Math.floor(d/L)+1)[d%L]}function pickM(d){var L=D.M.length;return D.M[seededOrder(L,Math.floor(d/L)+1)[d%L]]}function todayMsg(){return pickM(dayIdx()-1)[0]}
+var specialDailyClock=new Intl.DateTimeFormat("sv-SE",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"});
+function specialDailyActive(now){return specialDailyClock.format(now)==="2026-12-16";}
+function dailyCardKey(){return dayIdx()+":"+specialDailyActive(Date.now());}
+function drawDailyCard(){
+  setMsg(todayMsg());
+  if(specialDailyActive(Date.now()))$("ktMsg").innerHTML="<p style=\"font-weight:800;margin:0\">حبى ليكي هيخلص :</p><ul class=\"demo-lines\" style=\"text-align:right;font-size:18px;line-height:1.65;font-weight:700;margin:10px 0 0;padding-inline-start:1.15em\">\n        <li>لما توم ياكل جيري</li>\n        <li>لما يجي يوم 30 فبراير</li>\n        <li>لما البطاريه تبقى <bdi dir=\"ltr\">%101</bdi></li>\n        <li>لما الورد الزينه يدبل</li>\n        <li>لما النجوم كلها تطفي في ليلة واحدة.</li>\n      </ul>";
+}
 function randFrom(a,not){var x;do{x=a[Math.floor(Math.random()*a.length)]}while(a.length>1&&x===not);return x}
 var ov;
 function open(title,fill){
@@ -3447,8 +3455,8 @@ function build(){
   var m=el("div","kt-msg");m.id="ktMsg";
   var dn=Math.floor((Date.now()-Date.UTC(2023,9,1))/864e5);var dl=el("div","kt-ref","النهارده اليوم رقم "+ar(dn)+" من حكايتنا 🤍");dl.style.marginBottom="8px";t.appendChild(hd);t.appendChild(m);t.appendChild(dl);s.appendChild(t);
   hero.parentNode.insertBefore(s,hero.nextSibling);
-  setMsg(todayMsg());
-  var lastDay=dayIdx();setInterval(function(){var nd=dayIdx();if(nd!==lastDay){lastDay=nd;setMsg(todayMsg())}},30000);
+  drawDailyCard();
+  var lastDay=dailyCardKey();setInterval(function(){var nd=dailyCardKey();if(nd!==lastDay){lastDay=nd;drawDailyCard()}},30000);
   return true;
 }
 var n=0,iv=setInterval(function(){if(build()||++n>200)clearInterval(iv)},300);
