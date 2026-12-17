@@ -262,7 +262,7 @@ Error generating stack: `+i.message+`
       <audio id="clip5Audio" preload="none"></audio>
       <div class="pb">
         <button class="pp" id="clip5Play" type="button" aria-label="تشغيل أو إيقاف">▶</button>
-        <div class="pm"><div class="pt">روحى تستاهل <span class="song-title-emoji"><span class="song-title-point">🫵🏻<img src="media/emoji-point-light.svg" alt="" aria-hidden="true" width="16" height="16"></span>♥️</span></div><div class="ps" id="clip5Stat" role="status">اضغط للتشغيل</div><div class="ps" id="clip5Offline" role="status" hidden></div><div class="bar" id="clip5Bar" style="cursor:pointer"><i id="clip5Fill"></i></div></div>
+        <div class="pm"><div class="pt">روحى تستاهل <span class="song-title-emoji"><span class="song-title-point">🫵🏻<img src="media/emoji-point-light.svg" alt="" aria-hidden="true" width="16" height="16"></span>♥️</span></div><div class="ps" id="clip5Stat" role="status">اضغط للتشغيل</div><div class="bar" id="clip5Bar" style="cursor:pointer"><i id="clip5Fill"></i></div></div>
         <div class="disc">🎧</div>
       </div>
     </div>
@@ -2546,7 +2546,7 @@ function initGalleryVideo(){
   });
 }
 function initPrivateSong(){
-  var a=$("clip5Audio"),b=$("clip5Play"),st=$("clip5Stat"),offline=$("clip5Offline");
+  var a=$("clip5Audio"),b=$("clip5Play"),st=$("clip5Stat");
   if(!a||a.dataset.ready)return;
   if(!window.initClipCard){setTimeout(initPrivateSong,100);return}
   var key=chatCacheKey(sess),path="1-liky.m4a",slot="/__nl_chat/song/v1/voice",legacy="/__nl_chat/media/"+encodeURIComponent(path);
@@ -2554,14 +2554,11 @@ function initPrivateSong(){
   function valid(){return !disposed&&sameChatSession(key);}
   if(!valid())return;
   a.dataset.ready="1";
-  function note(text){if(!valid())return;offline.hidden=!text;offline.textContent=text;}
-  function saved(){note("اتحفظت للتشغيل من غير نت");}
-  function first(){note("شغّلها بالنت أول مرة عشان تتحفظ هنا.");}
   function release(){
     if(!objectUrl)return;
     a.pause();a.removeAttribute("src");a.load();URL.revokeObjectURL(objectUrl);objectUrl=null;
   }
-  privateSongDispose=function(){disposed=true;if(controller)controller.abort();release();b.disabled=true;offline.hidden=true;offline.textContent="";};
+  privateSongDispose=function(){disposed=true;if(controller)controller.abort();release();b.disabled=true;};
   async function audioBlob(response){
     if(!response)return null;
     var blob=await response.blob();
@@ -2578,14 +2575,8 @@ function initPrivateSong(){
     return blob?{blob:blob,migrate:true}:null;
   }
   async function save(blob){
-    if(!valid())return;
-    if(blob.size>saveLimit){note("الصوت شغّال، بس الملف كبير على الحفظ من غير نت.");return;}
-    note("بيتحفظ للتشغيل من غير نت…");
+    if(!valid()||blob.size>saveLimit)return;
     await chatCachePut(key,slot,new Response(blob,{headers:{"Content-Type":"audio/mp4","Cache-Control":"private, no-store"}}));
-    var check=await chatCacheGet(key,slot);
-    if(!valid())return;
-    if(check){saved();return;}
-    note("الصوت شغّال، بس الحفظ من غير نت ما كملش.");
   }
   async function loadOnline(){
     var token=await tok();
@@ -2612,11 +2603,10 @@ function initPrivateSong(){
       }else result=await readSaved(true);
       if(result)blob=result.blob;
       if(!valid())return;
-      if(!blob){st.textContent="اضغط للتشغيل";first();return;}
+      if(!blob){st.textContent="الصوت مش متاح دلوقتي.";return;}
       objectUrl=URL.createObjectURL(blob);a.src=objectUrl;
       document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&!m.paused)m.pause();});
-      if(fromNetwork||result&&result.migrate)save(blob).catch(function(){note("الصوت شغّال، بس الحفظ من غير نت ما كملش.");});
-      else saved();
+      if(fromNetwork||result&&result.migrate)save(blob).catch(function(){});
       try{await a.play();}
       catch(e){if(valid()&&e&&e.name==="NotAllowedError")st.textContent="الصوت جاهز، اضغط للتشغيل";else throw e;}
     }catch(e){if(valid()){release();st.textContent="الصوت متحمّلش، جرّب تاني.";}}
@@ -2629,7 +2619,6 @@ function initPrivateSong(){
   });
   a.addEventListener("error",function(){if(valid()&&objectUrl){release();st.textContent="الصوت متحمّلش، جرّب تاني.";}});
   window.initClipCard({audio:"clip5Audio",play:"clip5Play",fill:"clip5Fill",bar:"clip5Bar",stat:"clip5Stat"});
-  chatCacheGet(key,slot).then(function(r){if(r&&valid())saved();});
 }
 function uploadMedia(blob,mime,ext){
   var path=sess.who+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
