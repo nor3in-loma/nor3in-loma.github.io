@@ -3276,7 +3276,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   var ROW=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'];
   var PRAY=['Fajr','Dhuhr','Asr','Maghrib','Isha'];
   var EXTRA=[['Sunrise','الشروق'],['Sunset','الغروب'],['Imsak','الإمساك'],['Midnight','منتصف الليل'],['Lastthird','الثلث الأخير']];
-  var days={},busy=false,failAt=0,lastRow='';
+  var days={},busy=false,failAt=0,lastRow='',requestEpoch=0,retryAt={};
   var $=function(id){return document.getElementById(id)};
 
   function pad(n){return (n<10?'0':'')+n}
@@ -3311,27 +3311,63 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }catch(e){}
     return false;
   }
-  function hasMonth(y,m){var pre=kOf(y,m,1).slice(0,7);return Object.keys(days).some(function(k){return k.slice(0,7)===pre})}
-  function fetchMonth(y,m,cb){
-    if(busy) return;
+  function hasMonth(y,m){
+    var count=new Date(Date.UTC(y,m,0)).getUTCDate();
+    for(var d=1;d<=count;d++)if(!days[kOf(y,m,d)])return false;
+    return true;
+  }
+  function syncCalendar(n){
+    if(!navigator.onLine||busy)return;
+    var tm=tomorrow(n),todayKey=kOf(n.y,n.m,n.d),tomorrowKey=kOf(tm.y,tm.m,tm.d),
+        ahead=new Date(Date.UTC(n.y,n.m,1)),next={y:ahead.getUTCFullYear(),m:ahead.getUTCMonth()+1};
+    if(!hasMonth(n.y,n.m)&&pull(n,false,!!days[todayKey]))return;
+    if(!days[todayKey]){pull(n,true,false);return;}
+    if(!days[tomorrowKey]){
+      if(tm.m!==n.m&&pull(tm,false,true))return;
+      if(pull(tm,true,true))return;
+    }
+    if(!hasMonth(next.y,next.m))pull(next,false,true);
+  }
+  function pull(dt,single,quiet){
+    if(busy||!navigator.onLine||curWho!==whoNow())return false;
+    var y=dt.y,m=dt.m,d=dt.d,job=(single?'d':'m')+kOf(y,m,single?d:1);
+    if(retryAt[job]&&Date.now()<retryAt[job])return false;
+    var id=++requestEpoch, cacheKey=CACHE,ctrl=typeof AbortController==="function"?new AbortController():null;
+    var suffix=single?'timings/'+pad(d)+'-'+pad(m)+'-'+y:'calendar/'+y+'/'+m;
+    var url='https://api.aladhan.com/v1/'+suffix+'?latitude='+LAT+'&longitude='+LON+'&method='+METHOD+'&school=0&tune='+TUNE;
+    var timer,deadline=new Promise(function(_,reject){timer=setTimeout(function(){if(ctrl)ctrl.abort();reject(new Error('calendar-timeout'));},10000);});
     busy=true;
-    var url='https://api.aladhan.com/v1/calendar/'+y+'/'+m+'?latitude='+LAT+'&longitude='+LON+'&method='+METHOD+'&school=0&tune='+TUNE;
-    fetch(url,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
-      if(!j||!j.data||!j.data.length) throw new Error('bad');
+    Promise.race([fetch(url,{cache:'no-store',signal:ctrl?ctrl.signal:undefined}).then(function(r){if(!r.ok)throw new Error('calendar-http');return r.json();}),deadline]).then(function(j){
+      if(id!==requestEpoch||cacheKey!==CACHE||curWho!==whoNow())return;
+      if(single&&j&&j.data&&!Array.isArray(j.data)){
+        var meta=j.data.meta;
+        if(!meta||+meta.latitude!==LAT||+meta.longitude!==LON||meta.timezone!==TZ||!meta.method||+meta.method.id!==METHOD||meta.school!=='STANDARD')throw new Error('calendar-settings');
+        j={data:[j.data]};
+      }
+      if(!j||!Array.isArray(j.data))throw new Error('calendar-data');
+      var result={},count=new Date(Date.UTC(y,m,0)).getUTCDate();
       j.data.forEach(function(day){
-        var g=String(day.date.gregorian.date).split('-'), t={};
+        var g=String(day.date.gregorian.date).split('-').map(Number),t={};
+        if(g[2]!==y||g[1]!==m||!Number.isInteger(g[0])||g[0]<1||g[0]>count||(single&&g[0]!==d))return;
         ROW.concat(EXTRA.map(function(e){return e[0]})).forEach(function(k){
-          if(day.timings[k]) t[k]=String(day.timings[k]).split(' ')[0];
+          var v=String(day.timings[k]||'').split(' ')[0];
+          if(/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v))t[k]=v;
         });
+        if(!ROW.every(function(k){return !!t[k];}))return;
         var h=day.date.hijri;
-        days[g[2]+'-'+g[1]+'-'+g[0]]={t:t,h:h.day+' '+h.month.ar+' '+h.year+' هـ',ts:Date.now()};
+        result[kOf(y,m,g[0])]={t:t,h:h.day+' '+h.month.ar+' '+h.year+' هـ',ts:Date.now()};
       });
+      if(Object.keys(result).length!==(single?1:count))throw new Error('calendar-incomplete');
+      Object.keys(result).forEach(function(k){days[k]=result[k];});
       save();busy=false;failAt=0;render();
-      if(cb)cb(true);
     }).catch(function(){
-      busy=false;failAt=Date.now();
-      note('مش قادر أجيب المواعيد دلوقتي، هجرّب تاني بعد شوية');
-    });
+      if(id!==requestEpoch||cacheKey!==CACHE||curWho!==whoNow())return;
+      busy=false;
+      retryAt[job]=Date.now()+(single?5:60)*60*1000;
+      if(!quiet){failAt=Date.now();note('مش قادر أجيب المواعيد دلوقتي، هجرّب تاني بعد شوية');}
+      if(!single)render();
+    }).finally(function(){clearTimeout(timer);});
+    return true;
   }
   function note(msg){
     var n=$('prNote'); if(!n)return;
@@ -3349,21 +3385,26 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     if(!document.getElementById('prName')) return;
     var n=nowTZ(), k=kOf(n.y,n.m,n.d), t=days[k];
     if(!t){
-      note('بجيب مواقيت النهاردة...');
-      if(!busy&&Date.now()-failAt>25000) fetchMonth(n.y,n.m);
+      if(lastRow||$('prTimes').children.length){
+        lastRow='';$('prTimes').textContent='';$('prExtra').textContent='';$('prHijri').textContent='—';
+        $('prIcon').textContent='☀️';$('prName').textContent='—';$('prNextName').textContent='—';$('prClock').textContent='--:--';$('prAmpm').textContent='';$('prTimer').textContent='--:--:--';
+      }
+      if(!navigator.onLine){note('مواقيت اليوم ده لسه مش محفوظة على الجهاز. افتح الموقع بالنت مرة عشان تتحفظ.');return;}
+      if(!failAt)note('بجيب مواقيت النهاردة...');
+      syncCalendar(n);
       return;
     }
     note('');
     $('prHijri').textContent=t.h;
-    var nowSec=n.h*3600+n.mi*60+n.s, nx=null, tgt=0;
+    var nowSec=n.h*3600+n.mi*60+n.s, nx=null, tgt=0, nextTimes=t.t;
     for(var i=0;i<PRAY.length;i++){
       var s=mins(t.t[PRAY[i]])*60;
       if(s>nowSec){nx=PRAY[i];tgt=s;break}
     }
     if(!nx){
       var tm=tomorrow(n), td=days[kOf(tm.y,tm.m,tm.d)];
-      if(td&&td.t.Fajr){nx='Fajr';tgt=mins(td.t.Fajr)*60+86400}
-      else{ if(!busy&&!hasMonth(tm.y,tm.m)) fetchMonth(tm.y,tm.m); }
+      if(td&&td.t.Fajr){nx='Fajr';nextTimes=td.t;tgt=mins(td.t.Fajr)*60+86400}
+
     }
     var rk=k+'|'+nx;
     if(rk!==lastRow){lastRow=rk;$('prTimes').innerHTML=rowHTML(t,nx)}
@@ -3371,7 +3412,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       $('prName').textContent='—';$('prClock').textContent='--:--';$('prAmpm').textContent='';
       $('prTimer').textContent='--:--:--';$('prNextName').textContent='—';
     }else{
-      var x=hhmm(t.t[nx]);
+      var x=hhmm(nextTimes[nx]);
       $('prIcon').textContent=ICO[nx];
       $('prName').textContent=LBL[nx];
       $('prClock').textContent=x.t;
@@ -3385,6 +3426,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if(t.t[e[0]]){var y=hhmm(t.t[e[0]]);ex+='<div><span>'+e[1]+'</span><b>'+y.t+' '+y.ap+'</b></div>'}
     });
     $('prExtra').innerHTML=ex;
+    syncCalendar(n);
   }
   var card=null, started=false;
   function bind(){
@@ -3401,29 +3443,16 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
     return true;
   }
-  function bootData(){
-    load();
-    var n=nowTZ(), k=kOf(n.y,n.m,n.d);
-    if(!days[k]) fetchMonth(n.y,n.m);
-    else{
-      var tm=tomorrow(n);
-      if(n.d>=27&&!hasMonth(tm.y,tm.m)) fetchMonth(tm.y,tm.m);
-    }
-    applyCity();
-    render();
-  }
+  function bootData(){applyCity();load();render();}
   function start(){
-    if(started) return; started=true;
+    if(started)return;started=true;
     setInterval(function(){
-      if(!bind()) return;
-      if(whoNow()!==curWho){applyCity();days={};lastRow='';busy=false;failAt=0;load();var c=nowTZ();if(!days[kOf(c.y,c.m,c.d)])fetchMonth(c.y,c.m);}
+      if(!bind())return;
+      if(whoNow()!==curWho){requestEpoch++;applyCity();days={};lastRow='';busy=false;failAt=0;retryAt={};load();}
       render();
     },1000);
-    setInterval(function(){
-      var c=nowTZ(), ck=kOf(c.y,c.m,c.d);
-      if(!days[ck]&&!busy) fetchMonth(c.y,c.m);
-      else if(c.h===0&&c.mi===0&&!hasMonth(c.y,c.m)&&!busy) fetchMonth(c.y,c.m);
-    },60000);
+    window.addEventListener('online',function(){failAt=0;retryAt={};render();});
+    window.addEventListener('offline',render);
   }
   function kick(){
     if(bind()){ bootData(); start(); return; }
