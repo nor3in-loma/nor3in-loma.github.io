@@ -4,6 +4,21 @@ const CORE = ["./gallery-hls-1.7.5.min.js","./0dd1a6b4b1-D30apH1C.woff2", "./20a
 const STATIC = new Set(CORE.map(p => new URL(p, self.registration.scope).pathname));
 const SHELL = new URL('./index.html', self.registration.scope);
 const ROOT = new URL('./', self.registration.scope);
+// Repair a missed precache when a bundled song is first played using HTTP Range.
+// This list is explicit; it never includes authenticated or user media.
+const SONG_PATHS = new Set(['song-Ce9rY80h.mp4','song3.m4a','speech2.m4a','speech3.m4a'].map(path => new URL(path, ROOT).pathname));
+const songFills = new Map();
+function fillSongCopy(url,key) {
+  if (songFills.has(key)) return songFills.get(key);
+  const fill = requestWithin(new Request(url.href,{cache:'reload',mode:'same-origin',credentials:'omit'}),8000,true)
+    .then(response => {
+      const length=Number(response.headers.get('content-length'));
+      if (response.status!==200 || response.redirected || !(length>0&&length<=2*1024*1024)) return;
+      return caches.open(VERSION).then(cache => cache.put(key,response));
+    }).catch(() => {}).finally(() => songFills.delete(key));
+  songFills.set(key,fill);
+  return fill;
+}
 
 // A slow or captive connection must not hold the cached app open indefinitely.
 const FALLBACK_VERSIONS = ['mysoulmate-v16','mysoulmate-v15','mysoulmate-v14','mysoulmate-v13','mysoulmate-v12','mysoulmate-v11','mysoulmate-v10','mysoulmate-v9','mysoulmate-v8','mysoulmate-v7','mysoulmate-v6'];
@@ -72,6 +87,8 @@ self.addEventListener('fetch', e => {
         const copy = response.clone();
         const store = caches.open(VERSION).then(c => c.put(key,copy)).catch(() => {});
         done(Promise.race([store,new Promise(resolve => setTimeout(resolve,4000))]));
+      } else if (!saved && response.status === 206 && req.headers.has('range') && SONG_PATHS.has(url.pathname)) {
+        done(fillSongCopy(url,key));
       } else done();
       if (response.status < 500) return response;
     } catch (_) { done(); }

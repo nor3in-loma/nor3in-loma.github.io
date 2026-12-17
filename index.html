@@ -262,7 +262,7 @@ Error generating stack: `+i.message+`
       <audio id="clip5Audio" preload="none"></audio>
       <div class="pb">
         <button class="pp" id="clip5Play" type="button" aria-label="تشغيل أو إيقاف">▶</button>
-        <div class="pm"><div class="pt">روحى تستاهل <span class="song-title-emoji"><span class="song-title-point">🫵🏻<img src="media/emoji-point-light.svg" alt="" aria-hidden="true" width="16" height="16"></span>♥️</span></div><div class="ps" id="clip5Stat" role="status">اضغط للتشغيل</div><div class="bar" id="clip5Bar" style="cursor:pointer"><i id="clip5Fill"></i></div></div>
+        <div class="pm"><div class="pt">روحى تستاهل <span class="song-title-emoji"><span class="song-title-point">🫵🏻<img src="media/emoji-point-light.svg" alt="" aria-hidden="true" width="16" height="16"></span>♥️</span></div><div class="ps" id="clip5Stat" role="status">اضغط للتشغيل</div><div class="ps" id="clip5Offline" role="status" hidden></div><div class="bar" id="clip5Bar" style="cursor:pointer"><i id="clip5Fill"></i></div></div>
         <div class="disc">🎧</div>
       </div>
     </div>
@@ -1984,9 +1984,10 @@ function saveSess(s,keep){
   try{localStorage.setItem("nlSess",JSON.stringify(s));localStorage.setItem("xoWho",s.who)}catch(e){}
   return keep?Promise.resolve():purgeChatCaches(chatCacheKey(s));
 }
-var galleryVideoDispose=null;
+var galleryVideoDispose=null,privateSongDispose=null;
 function clearSess(){
   if(galleryVideoDispose)galleryVideoDispose();
+  if(privateSongDispose)privateSongDispose();
   var old=sess;
   sess=null;
   var ov=$("chatOv");if(ov)ov.remove();if(curAudio)curAudio.pause();
@@ -2019,7 +2020,7 @@ window.addEventListener("storage",function(ev){
   if(ev.key!==null&&ev.key!=="nlSess")return;
   var next=loadSess(),old=chatCacheKey(sess);
   if(old&&old===chatCacheKey(next)){sess=next;return}
-  if(sess){sess=null;var ov=$("chatOv");if(ov)ov.remove();if(curAudio)curAudio.pause();purgeChatCaches(chatCacheKey(next)).then(function(){location.reload()});}
+  if(sess){if(privateSongDispose)privateSongDispose();sess=null;var ov=$("chatOv");if(ov)ov.remove();if(curAudio)curAudio.pause();purgeChatCaches(chatCacheKey(next)).then(function(){location.reload()});}
 });
 function boundedFetch(url,opts,ms){
   var ctrl=typeof AbortController==="function"?new AbortController():null,timer;
@@ -2536,28 +2537,90 @@ function initGalleryVideo(){
   });
 }
 function initPrivateSong(){
-  var a=$("clip5Audio"),b=$("clip5Play"),st=$("clip5Stat"),loading=false;
+  var a=$("clip5Audio"),b=$("clip5Play"),st=$("clip5Stat"),offline=$("clip5Offline");
   if(!a||a.dataset.ready)return;
   if(!window.initClipCard){setTimeout(initPrivateSong,100);return}
+  var key=chatCacheKey(sess),path="1-liky.m4a",slot="/__nl_chat/song/v1/voice",legacy="/__nl_chat/media/"+encodeURIComponent(path);
+  var loading=false,disposed=false,objectUrl=null,controller=null,saveLimit=24*1024*1024;
+  function valid(){return !disposed&&sameChatSession(key);}
+  if(!valid())return;
   a.dataset.ready="1";
-  var path="1-liky.m4a";
-  b.addEventListener("click",function(e){
-    if(a.hasAttribute("src"))return;
-    e.stopImmediatePropagation();
-    if(loading)return;
-    loading=true;st.textContent="جاري تحميل الصوت…";
-    fetchMedia(path).then(function(url){
-      loading=false;a.src=url;b.click();
-      if(a.paused)st.textContent="اضغط للتشغيل";
-    }).catch(failed);
-  });
-  function failed(){
-    loading=false;
-    if(a.hasAttribute("src")){a.removeAttribute("src");a.load();delete blobCache[path]}
-    st.textContent="الصوت متحمّلش، دوسي تاني عشان تجربي.";
+  function note(text){if(!valid())return;offline.hidden=!text;offline.textContent=text;}
+  function saved(){note("اتحفظت للتشغيل من غير نت");}
+  function first(){note("شغّلها بالنت أول مرة عشان تتحفظ هنا.");}
+  function release(){
+    if(!objectUrl)return;
+    a.pause();a.removeAttribute("src");a.load();URL.revokeObjectURL(objectUrl);objectUrl=null;
   }
-  a.addEventListener("error",function(){if(a.hasAttribute("src"))failed()});
+  privateSongDispose=function(){disposed=true;if(controller)controller.abort();release();b.disabled=true;offline.hidden=true;offline.textContent="";};
+  async function audioBlob(response){
+    if(!response)return null;
+    var blob=await response.blob();
+    if(!valid()||blob.size<16)return null;
+    var sig=new Uint8Array(await blob.slice(4,8).arrayBuffer());
+    if(!valid()||String.fromCharCode.apply(null,sig)!=="ftyp")return null;
+    return blob.slice(0,blob.size,"audio/mp4");
+  }
+  async function readSaved(allowLegacy){
+    var blob=await audioBlob(await chatCacheGet(key,slot));
+    if(blob)return {blob:blob,migrate:false};
+    if(!valid()||!allowLegacy)return null;
+    blob=await audioBlob(await chatCacheGet(key,legacy));
+    return blob?{blob:blob,migrate:true}:null;
+  }
+  async function save(blob){
+    if(!valid())return;
+    if(blob.size>saveLimit){note("الصوت شغّال، بس الملف كبير على الحفظ من غير نت.");return;}
+    note("بيتحفظ للتشغيل من غير نت…");
+    await chatCachePut(key,slot,new Response(blob,{headers:{"Content-Type":"audio/mp4","Cache-Control":"private, no-store"}}));
+    var check=await chatCacheGet(key,slot);
+    if(!valid())return;
+    if(check){saved();return;}
+    note("الصوت شغّال، بس الحفظ من غير نت ما كملش.");
+  }
+  async function loadOnline(){
+    var token=await tok();
+    if(!valid()||!token)throw new Error("song-session");
+    var ctrl=typeof AbortController==="function"?new AbortController():null;
+    controller=ctrl;
+    var timer,deadline=new Promise(function(_,reject){timer=setTimeout(function(){if(ctrl)ctrl.abort();reject(new Error("song-network"));},15000);});
+    try{
+      var media=fetch(SB+"/storage/v1/object/authenticated/"+BUCKET+"/"+mpath(path),{cache:"no-store",signal:ctrl?ctrl.signal:undefined,headers:{"apikey":KEY,"Authorization":"Bearer "+token}})
+        .then(function(r){if(r.status===401||r.status===403)throw new Error("song-denied");if(r.status!==200)throw new Error(r.status>=500?"song-network":"song-response");return audioBlob(r);});
+      var blob=await Promise.race([media,deadline]);
+      if(!valid()||!blob)throw new Error("song-response");
+      return blob;
+    }finally{clearTimeout(timer);if(controller===ctrl)controller=null;}
+  }
+  async function begin(){
+    loading=true;b.disabled=true;st.textContent="جاري تحميل الصوت…";
+    try{
+      var result,blob;
+      var fromNetwork=navigator.onLine;
+      if(fromNetwork){
+        try{blob=await loadOnline();}
+        catch(e){if(!valid()||!(e instanceof TypeError||e&&e.message==="song-network"))throw e;fromNetwork=false;result=await readSaved(true);}
+      }else result=await readSaved(true);
+      if(result)blob=result.blob;
+      if(!valid())return;
+      if(!blob){st.textContent="اضغط للتشغيل";first();return;}
+      objectUrl=URL.createObjectURL(blob);a.src=objectUrl;
+      document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&!m.paused)m.pause();});
+      if(fromNetwork||result&&result.migrate)save(blob).catch(function(){note("الصوت شغّال، بس الحفظ من غير نت ما كملش.");});
+      else saved();
+      try{await a.play();}
+      catch(e){if(valid()&&e&&e.name==="NotAllowedError")st.textContent="الصوت جاهز، اضغط للتشغيل";else throw e;}
+    }catch(e){if(valid()){release();st.textContent="الصوت متحمّلش، جرّب تاني.";}}
+    finally{loading=false;if(valid())b.disabled=false;}
+  }
+  b.addEventListener("click",function(e){
+    if(a.hasAttribute("src")&&valid())return;
+    e.stopImmediatePropagation();
+    if(!loading&&valid())begin();
+  });
+  a.addEventListener("error",function(){if(valid()&&objectUrl){release();st.textContent="الصوت متحمّلش، جرّب تاني.";}});
   window.initClipCard({audio:"clip5Audio",play:"clip5Play",fill:"clip5Fill",bar:"clip5Bar",stat:"clip5Stat"});
+  chatCacheGet(key,slot).then(function(r){if(r&&valid())saved();});
 }
 function uploadMedia(blob,mime,ext){
   var path=sess.who+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
