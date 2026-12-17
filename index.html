@@ -1534,10 +1534,10 @@ function recall(){try{var v=JSON.parse(localStorage.getItem("domLast")||"null");
 function forget(){try{localStorage.removeItem("domLast")}catch(e){}}
 
 /* ---------- engine ---------- */
-function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
-function deal(round,sc,hm){
+function shuffle(a,rng){for(var i=a.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function deal(round,sc,hm,rng){
   var all=[];for(var a=0;a<=6;a++)for(var b=a;b<=6;b++)all.push([a,b]);
-  shuffle(all);
+  shuffle(all,rng||Math.random);
   var h={X:all.slice(0,7),O:all.slice(7,14)},by=all.slice(14);
   var best=-1,turn="X";
   ["X","O"].forEach(function(p){h[p].forEach(function(t){
@@ -1545,6 +1545,14 @@ function deal(round,sc,hm){
     if(sc2>best){best=sc2;turn=p}})});
   return {v:1,n:round*1000,hm:hm,round:round,sc:sc||{X:0,O:0},h:h,by:by,ch:[],turn:turn,passes:0,win:null,why:""};
 }
+// Both peers must get the same deal if they restart the same finished state together.
+function roundRng(s){
+  var text=JSON.stringify([code,s.n,s.hm,s.h.X,s.h.O,s.by,s.ch]),seed=2166136261;
+  for(var i=0;i<text.length;i++)seed=Math.imul(seed^text.charCodeAt(i),16777619);
+  seed=seed||1;
+  return function(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296;};
+}
+function matchDone(sc){return (sc.X||0)>=100||(sc.O||0)>=100;}
 function ends(s){return s.ch.length?[s.ch[0][0],s.ch[s.ch.length-1][1]]:null}
 function sidesOf(s,t){
   var e=ends(s);if(!e)return["R"];
@@ -1650,9 +1658,11 @@ function render(){
       return '<button class="btn pri dm-sb" id="dom'+side+'" type="button" style="margin:0">'+label+'</button>';
     }).join("");
   }else{sd.style.display="none";sd.innerHTML="";}
-  if(s.win&&((sc.X||0)>=100||(sc.O||0)>=100)){var mw=(sc.X||0)>=(sc.O||0)?"X":"O";st.innerHTML+="<br>🏆 "+(mw===me?"انت كسبت الماتش كله!":nmOf(mw)+" كسب الماتش كله!")}
+  if(s.win&&matchDone(sc)){var mw=(sc.X||0)>=(sc.O||0)?"X":"O";st.innerHTML+="<br>🏆 "+(mw===me?"انت كسبت الماتش كله!":nmOf(mw)+" كسب الماتش كله!")}
   var herWin=mode==="online"&&who==="O"&&myMark==="O"&&s.win==="O";$("domWinMoment").hidden=!herWin;st.classList.toggle("shared-win-compact",herWin);
-  $("domAgain").style.display=s.win?"":"none";
+  var again=$("domAgain");
+  again.textContent=matchDone(sc)?"🔄 ماتش جديد":"🔄 جولة جديدة";
+  again.style.display=s.win?"":"none";
   renderPeer();reactionButtons();
 }
 function renderPeer(){
@@ -1840,7 +1850,7 @@ function onMessage(t,payload){
     return;
   }
   if(t===topic("ping")){if(d.id&&d.id!==CID){lastPeer=Date.now();renderPeer();if(state&&typeof d.n==="number"&&d.n<state.n)publishState()}return}
-  if(t===topic("state")){if(state&&typeof d.n==="number"&&d.n<state.n)return;state=d;pendingSel=null;if(mode==="online"&&myMark){try{render()}catch(e){}}}
+  if(t===topic("state")){if(!d||!Number.isSafeInteger(d.n)||(state&&d.n<=state.n))return;state=d;pendingSel=null;if(mode==="online"&&myMark){try{render()}catch(e){}}}
 }
 function enterGame(){
   $("domOv").classList.add("dm-in-game");$("domFooter").hidden=false;
@@ -1907,9 +1917,13 @@ function startSolo(l){
 }
 function newRound(){
   if(!state||!state.win)return;
-  var sc=state.sc,r=state.round+1;if((sc.X||0)>=100||(sc.O||0)>=100){sc={X:0,O:0};r=1}
+  var sc=state.sc,r=state.round+1;if(matchDone(sc)){sc={X:0,O:0};r=1}
   if(mode==="solo"){state=deal(r,sc,"X");pendingSel=null;enterGame();if(state.turn==="O")deviceMaybe();return}
-  state=deal(r,sc,state.hm);publishState();pendingSel=null;render();
+  var prev=state;
+  state=deal(r,sc,prev.hm,roundRng(prev));
+  // Keep the room revision moving forward even when the displayed round goes back to one.
+  state.n=Math.max(state.n,prev.n+1);
+  pendingSel=null;msg("");clearReactions();publishState();render();
 }
 
 document.addEventListener("click",function(ev){
@@ -2058,9 +2072,9 @@ function tok(){
   if(sess&&Date.now()<sess.exp){return Promise.resolve(sess.access_token);}
   return refresh().then(function(){return sess.access_token});
 }
-function rest(method,path,body,keep){
+function rest(method,path,body,keep,signal){
   return tok().then(function(t){
-    return fetch(SB+"/rest/v1/"+path,{method:method,keepalive:!!keep,headers:{"apikey":KEY,"Authorization":"Bearer "+t,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=representation"},body:body?JSON.stringify(body):undefined,cache:"no-store"});
+    return fetch(SB+"/rest/v1/"+path,{method:method,keepalive:!!keep,signal:signal,headers:{"apikey":KEY,"Authorization":"Bearer "+t,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=representation"},body:body?JSON.stringify(body):undefined,cache:"no-store"});
   });
 }
 window.nlKahfRpc=function(name,body){
@@ -3055,7 +3069,7 @@ function chatShow(on){
   }
 }
 var MSGSEL="messages?select=id,sender,body,created_at,kind,media_path,dur,edited_at,pinned,deleted,seen_at,reply_to,reactions&order=id.desc&limit=150";
-var chatOffline=!navigator.onLine, chatSyncSeq=0;
+var chatOffline=!navigator.onLine, chatSyncSeq=0, chatReadPending=null;
 function chatReadOnly(on){
   var changed=chatOffline!==on;
   chatOffline=on;
@@ -3067,16 +3081,24 @@ function chatReadOnly(on){
 }
 function chatSync(forceScroll){
   if(!sess||!visible())return;
-  var key=chatCacheKey(sess), seq=++chatSyncSeq;
+  var key=chatCacheKey(sess), online=navigator.onLine, pending=chatReadPending;
+  // Let a slow read finish rather than discarding every response at the next poll.
+  if(pending&&pending.key===key&&pending.online===online){if(forceScroll===true)pending.scroll=true;return;}
+  if(pending&&pending.ctrl)pending.ctrl.abort();
+  var seq=++chatSyncSeq, ctrl=online&&typeof AbortController==="function"?new AbortController():null, timer;
+  pending=chatReadPending={key:key,online:online,scroll:forceScroll===true,ctrl:ctrl};
   function fallback(){return chatCacheGet(key,"/__nl_chat/messages").then(function(r){return r?r.json():[]}).then(function(rows){return {rows:rows,saved:true}})}
-  var load=navigator.onLine?rest("GET",MSGSEL).then(function(r){
+  var timeout=online?new Promise(function(_,reject){timer=setTimeout(function(){if(ctrl)ctrl.abort();reject(new Error("chat-read-timeout"));},12000);}):null;
+  var onlineRead=online?rest("GET",MSGSEL,undefined,false,ctrl?ctrl.signal:undefined).then(function(r){
     if(r.status>=500)return fallback();
     if(!r.ok)return null;
     return r.json().then(function(rows){return {rows:rows,saved:false}});
-  },fallback):fallback();
+  }):null;
+  var load=online?Promise.race([onlineRead,timeout]).catch(fallback):fallback();
   load.then(function(result){
     if(seq!==chatSyncSeq||!sameChatSession(key)||!result||!Array.isArray(result.rows))return;
     var a=result.rows;
+    forceScroll=pending.scroll;
     if(!result.saved&&(!chatAnchored||chatSigOf(a.slice().reverse())!==chatSig))chatCachePut(key,"/__nl_chat/messages",new Response(JSON.stringify(a),{headers:{"Content-Type":"application/json"}}));
     chatReadOnly(result.saved);
     if(result.saved){chatMsgs=a.reverse();chatAnchored=false;if(chatOpen)chatRender(true);return;}
@@ -3100,7 +3122,7 @@ function chatSync(forceScroll){
     }
     if(chatOpen){chatSetRead(chatLast);chatBadge(0);chatMarkSeen()}
     else if(fresh.length){chatBadgeInc(fresh.length);var lm=fresh[fresh.length-1];chatToast(ACC[lm.sender].name,prevOf(lm))}
-  }).catch(function(){});
+  }).catch(function(){}).finally(function(){clearTimeout(timer);if(chatReadPending===pending)chatReadPending=null;});
 }
 var markBusy=false;
 function chatMarkSeen(){
