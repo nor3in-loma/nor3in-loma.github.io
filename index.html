@@ -679,10 +679,11 @@ Error generating stack: `+i.message+`
       <div class="dm-hud" id="domScore"></div>
       <div id="domStatus" class="xo-status" aria-live="polite"></div>
       <div class="dm-pool" id="domOpp"></div>
-      <div class="dm-board" id="domBoard" dir="ltr" tabindex="0" role="region" aria-label="سلسلة الدومينو بالعرض"></div>
+      <div class="dm-table"><div class="dm-board" id="domBoard" dir="ltr" tabindex="0" role="region" aria-label="سلسلة الدومينو بالعرض"></div><p id="domReactBubble" class="dm-reaction-bubble" role="status" aria-live="polite" hidden></p></div>
       <p id="domLandingHint" class="dm-landing-note" aria-live="polite" hidden></p>
       <div class="dm-ends" id="domEnds"></div>
       <div class="dm-dock"><div class="dm-hand" id="domHand" dir="ltr"></div></div>
+      <div id="domReactions" class="dm-reactions" role="group" aria-label="رياكشنات الجولة" hidden><button type="button" data-dom-react="laugh" aria-label="ضحك">😂</button><button type="button" data-dom-react="love" aria-label="قلب">♥️</button><button type="button" data-dom-react="surprise" aria-label="مفاجأة">😮</button><button type="button" data-dom-react="clap" aria-label="تسقيف">👏</button></div>
       <div id="domSide" style="display:none;gap:8px;max-width:340px;margin:8px auto 0"></div>
       <div id="domAct" style="display:flex;gap:8px;max-width:340px;margin:8px auto 0;justify-content:center"></div>
       <div style="display:flex;gap:8px;max-width:340px;margin:10px auto 0">
@@ -903,6 +904,111 @@ return{draw:draw};
 #domOv .dm-board{background:radial-gradient(ellipse at 50% 35%,#1b6b4e,#0e3d2f 70%,#0a2a21);border:6px solid #5a3a22;box-shadow:inset 0 4px 24px rgba(0,0,0,.55),0 6px 20px rgba(0,0,0,.3)}
 #domOv[open]{box-sizing:border-box;width:min(calc(100% - 12px),780px);height:min(calc(100dvh - 12px),940px);max-width:none;max-height:none}
 #domOv .dm-board{display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-content:normal;box-sizing:border-box;gap:10px;min-height:clamp(205px,29dvh,300px);max-height:none;overflow:visible;padding:14px 15px}
+/* Domino clapping and surprise glyphs, subset of Noto Color Emoji (c) 2022 Google Inc.
+Copyright 2013 Google LLC
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+*/
+@font-face{font-family:DominoReactionIcons;src:url(data:font/ttf;base64,AAEAAAANAIAAAwBQQ0JEVPfiE4AAAAecAAATNkNCTEM5PkxXAAAa1AAAAFRHU1VCRHZMdQAAGygAAAAgT1MvMnYCZ9cAAAFgAAAAYGNtYXAAFtU+AAABwAAAADRoZWFkHaMAcAAAAPwAAAA2aGhlYRFkCAQAAAE8AAAAJGhtdHgJ9gAAAAABNAAAAAhtYXhwAEcAOQAAANwAAAAgbmFtZXr8qpQAAAH0AAAFiHBvc3T7JwCEAAAHfAAAACB2aGVhDl4EygAAG1AAAAAkdm10eAnEAAAAABtIAAAACAABAAAAAwAIAAIAAAAAAAIAAAABAAEAAABAAC4AAAAAAAEAAAACDphYT+aUXw889QALCAAAAAAAzcLUawAAAADmydL4AAD+DAn2B2wAAAAIAAIAAAAAAAAJ9gAAAAAAAAABAAAHbP4MAAAJ9gAAAAAJ9gABAAAAAAAAAAAAAAAAAAAAAQAECfYBkAAFAAAFMwWZAAABHgUzBZkAAAPXAGYCEgAAAgAGCQAAAAAAAAAAAAAAAAAAAAAAAAAAAABHT09HAED/////B2z+DAAAB2wB9AAAAAEAAAAAAAAHbAAAACAAAQAAAAEAAwAKAAAADAAMAAAAAAAoAAAAAAAAAAIAAfRPAAH0TwAAAAEAAfYuAAH2LgAAAAIAAAAPALoAAwABBAkAAAA0AAAAAwABBAkAAQAgADQAAwABBAkAAgAOAFQAAwABBAkAAwAgADQAAwABBAkABAAgADQAAwABBAkABQCeAGIAAwABBAkABgAcAQAAAwABBAkABwBEARwAAwABBAkACAAYAWAAAwABBAkACQAYAWAAAwABBAkACgBOAXgAAwABBAkACwA+AcYAAwABBAkADAA+AcYAAwABBAkADQKWAgQAAwABBAkADgA0BJoAQwBvAHAAeQByAGkAZwBoAHQAIAAyADAAMgAyACAARwBvAG8AZwBsAGUAIABJAG4AYwAuAE4AbwB0AG8AIABDAG8AbABvAHIAIABFAG0AbwBqAGkAUgBlAGcAdQBsAGEAcgBWAGUAcgBzAGkAbwBuACAAMgAuADAANQA3ADsARwBPAE8ARwA7AG4AbwB0AG8ALQBlAG0AbwBqAGkAOgAyADAAMgA2ADAAOQAxADEAOgBmAGMANABjAGEAMwA2ADUAZQA3AGMAMgAwAGUANwA4ADIANwA4AGEAZQA3ADAAMgBhAGEAMgAwADQAMwA0AGIAZgBlADcAMAA0AGMAOABmAE4AbwB0AG8AQwBvAGwAbwByAEUAbQBvAGoAaQBOAG8AdABvACAAaQBzACAAYQAgAHQAcgBhAGQAZQBtAGEAcgBrACAAbwBmACAARwBvAG8AZwBsAGUAIABJAG4AYwAuAEcAbwBvAGcAbABlACwAIABJAG4AYwAuAEMAbwBsAG8AcgAgAGUAbQBvAGoAaQAgAGYAbwBuAHQAIAB1AHMAaQBuAGcAIABDAEIARABUACAAZwBsAHkAcABoACAAZABhAHQAYQAuAGgAdAB0AHAAOgAvAC8AdwB3AHcALgBnAG8AbwBnAGwAZQAuAGMAbwBtAC8AZwBlAHQALwBuAG8AdABvAC8AVABoAGkAcwAgAEYAbwBuAHQAIABTAG8AZgB0AHcAYQByAGUAIABpAHMAIABsAGkAYwBlAG4AcwBlAGQAIAB1AG4AZABlAHIAIAB0AGgAZQAgAFMASQBMACAATwBwAGUAbgAgAEYAbwBuAHQAIABMAGkAYwBlAG4AcwBlACwAIABWAGUAcgBzAGkAbwBuACAAMQAuADEALgAgAFQAaABpAHMAIABGAG8AbgB0ACAAUwBvAGYAdAB3AGEAcgBlACAAaQBzACAAZABpAHMAdAByAGkAYgB1AHQAZQBkACAAbwBuACAAYQBuACAAIgBBAFMAIABJAFMAIgAgAEIAQQBTAEkAUwAsACAAVwBJAFQASABPAFUAVAAgAFcAQQBSAFIAQQBOAFQASQBFAFMAIABPAFIAIABDAE8ATgBEAEkAVABJAE8ATgBTACAATwBGACAAQQBOAFkAIABLAEkATgBEACwAIABlAGkAdABoAGUAcgAgAGUAeABwAHIAZQBzAHMAIABvAHIAIABpAG0AcABsAGkAZQBkAC4AIABTAGUAZQAgAHQAaABlACAAUwBJAEwAIABPAHAAZQBuACAARgBvAG4AdAAgAEwAaQBjAGUAbgBzAGUAIABmAG8AcgAgAHQAaABlACAAcwBwAGUAYwBpAGYAaQBjACAAbABhAG4AZwB1AGEAZwBlACwAIABwAGUAcgBtAGkAcwBzAGkAbwBuAHMAIABhAG4AZAAgAGwAaQBtAGkAdABhAHQAaQBvAG4AcwAgAGcAbwB2AGUAcgBuAGkAbgBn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YBUv7yLGIsIWDiNYxjg1FZmAiIQuJGdvbMJ6oj1YYtqEH22MTEDEkYu8EIURmth/gUi9cV87cn3gRn+FP4Dk4PFnJHLGW2zATTZMIDkJnDkGXTM+4wVDJEsOdE709m4wSvZapC0Tuc47x1WIyVkzg+49LzXX183iWDPnndk+q3vrV1eNA82KY5gSZU6q14CeJQV62FPGrLKmaYsF7ms/9EKgtzUDEl2rXaFG/frwXlJm0oJpIgU3XeE3evCKVM28YHEa0oGOLBy14ptrPZhrBpkRnXj45tpd0zI1geZdiL/0relh8qPYxAats7OzZWR0vsYPPdmuspHb/Jz1nklAVoKA6CrFN+gOWtd1U5OdnVWII2jaEzV8//ReHhPDlmnocDSKby+bVWy0zb7vG/ekVVovv89tZJLoSnWETZsFAF8lBxNfXCAL5rlke78pNy1mBk0isYesQKBKKzIDJqEn9FjJZvs1NG0pM0iHJAdPcvSYnecBrVvDHx4zg3SJyPXO7Bc7y0vLMqEOmQGcIZ1XKbs0+wgxfjCwgMxUvl8axr9SebOZ7SURtZ+NNPBV8sqghF9FZfe2YuZgRjQcWabgS/5lRkcV8pNql31qM/NiCRom4G6EoAr5calwk7d0xZlGx7A4oGkaVgXwBu9kPp8sl9ODzn673b6ngc1HVpvpsDPqGQrAIt+0vuZh3eefeF0PRo5Ywpyn9fpVs14/vVj/QL755ptvvvnmN2yumYxnLPPLAAAAAElFTkSuQmCCgIgAZYgAAAp8iVBORw0KGgoAAAANSUhEUgAAAIgAAACACAMAAADnN9ENAAAAt1BMVEVHcEzxnBjvlxD1oyPvmBL1pCP1oyP1qiT1pyLwmBL1riX2sSb0oyLulQ72tSf2uCn3uyn3vir3wCv3wSv3wiv4wyv4xSz4xiz4xyz5yCz5ySz5yi35yy35zC36zi36zy360C360i771C771y782S/82y/xnxT93S/skAL93zDrjwD94DDtlQfvmw/rjwC/oiRtURZCKw1ONQ+PdRvrySzx1C2qjSDrjwBdQRTPsSeIXyN9Yxfcvil0T9M5AAAAOHRSTlMAP2eFor3V//8Q////If//////////////////////////////////7P+G////////////////xVZu2SwAAAk8SURBVHgB7NRHdutQDAPQr16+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) format("truetype");unicode-range:U+1F44F,U+1F62E}
+#domOv .dm-table{position:relative}
+#domOv .dm-reactions{display:flex;justify-content:center;gap:6px;margin:8px auto 0}
+#domOv .dm-reactions[hidden],#domOv .dm-reaction-bubble[hidden]{display:none}
+#domOv .dm-reactions button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:14px;border:1px solid #ffffff26;background:#ffffff0e;color:#fff;font:22px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",DominoReactionIcons,SiteEmoji,sans-serif;cursor:pointer}
+#domOv .dm-reactions button:focus-visible{outline:2px solid #a99bff}
+#domOv .dm-reactions button:disabled{opacity:.4;cursor:default}
+#domOv .dm-reaction-bubble{position:absolute;z-index:2;inset:10px auto auto 50%;transform:translateX(-50%);pointer-events:none;margin:0;padding:7px 14px;border:1px solid #b1a0fc;border-radius:999px;background:#1c1939;color:#fff;font-weight:800;white-space:pre-wrap;text-align:center;font-family:Cairo,SiteEmoji,system-ui,sans-serif;font-size:.92rem;inline-size:max-content;max-inline-size:calc(100% - 20px);box-sizing:border-box;line-height:1.5}
+#domOv .dm-reaction-name{color:#d7c5ff;margin-inline-end:.25em;unicode-bidi:isolate}
+#domOv .dm-reaction-emoji{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",DominoReactionIcons,SiteEmoji,sans-serif}
 #domOv .dm-board .dm-empty{margin:auto;text-align:center}
 #domOv .dm-chain-row{position:relative;display:flex;align-items:center;gap:3px;flex:none;direction:ltr;--slot:calc((100% - (var(--n) - 1)*3px)/var(--n))}
 #domOv .dm-chain-row.backwards{flex-direction:row-reverse}
@@ -1378,6 +1484,34 @@ var NM={X:"كوكو",O:"كتكوتي"};
 var client=null,clientOk=false,brokerTry=0,connTimer=null;
 var code=null,myMark=null,state=null,host=false,subbed=false,pingT=null,lastPeer=0,presT=null,presHide=null,lastReply=0;
 var mode="menu",lvl="easy",who=null,dismissed={},pendingSel=null,devBusy=false,soloSc={X:0,O:0};
+var reactions={laugh:"اسحبى ي روحى 😂🤦🏻‍♂️",love:"♥️ لاعيبه اوى 😍☝🏻",surprise:"طب كده مين فينا هيعلّم التاني؟ 😮",clap:"اشطر كتكوته كدا كدا ☝🏻😍"};
+var reactionsToLoma={laugh:"اسحب يا روحي 😂🤦🏻‍♂️",love:"♥️ لعيب أوي 😍☝🏻",clap:"أشطر كوكو كدا كدا ☝🏻😍"};
+var reactionIn=0,reactionOut=0,reactionHide=0;
+function reactionAllowed(){return mode==="online"&&!!(state&&code&&myMark)&&ovOpen()&&!state.win;}
+function showReaction(kind,mine){
+  var b=$("domReactBubble");clearTimeout(reactionHide);
+  var toLoma=mine?who==="O":who==="X";
+  b.textContent=mine?"أنت: ":"";
+  if(!mine){
+    var name=document.createElement("b");name.className="dm-reaction-name";
+    name.textContent=NM[other(who||myMark)]+":";b.appendChild(name);b.appendChild(document.createTextNode(" "));
+  }
+  var text=toLoma&&reactionsToLoma[kind]?reactionsToLoma[kind]:reactions[kind];
+  text.split(/(😂|♥️|😍|☝🏻|🤦🏻‍♂️|😮|👏)/u).forEach(function(part,i){
+    if(!part)return;
+    var node=i%2?document.createElement("span"):document.createTextNode(part);
+    if(i%2){node.className="dm-reaction-emoji";node.textContent=part;}
+    b.appendChild(node);
+  });b.hidden=false;
+  reactionHide=setTimeout(function(){b.hidden=true;b.textContent="";},2200);
+}
+function sendReaction(kind){
+  if(!reactionAllowed()||!client||!clientOk||!Object.prototype.hasOwnProperty.call(reactions,kind)||Date.now()-reactionOut<850)return;
+  reactionOut=Date.now();client.publish(topic("reaction"),JSON.stringify({id:CID,kind:kind}),{qos:0,retain:false});showReaction(kind,true);
+}
+function reactionButtons(){var box=$("domReactions");box.hidden=!reactionAllowed();Array.prototype.forEach.call(box.children,function(b){b.disabled=!clientOk;});}
+function clearReactions(){clearTimeout(reactionHide);var b=$("domReactBubble");b.hidden=true;b.textContent="";reactionIn=0;reactionOut=0;}
+
 try{who=localStorage.getItem("xoWho");if(who!=="X"&&who!=="O")who=null}catch(e){}
 function $(i){return document.getElementById(i)}
 function show(i,v){var e=$(i);if(e)e.style.display=v?"":"none"}
@@ -1510,7 +1644,7 @@ function render(){
   }else{sd.style.display="none";sd.innerHTML="";}
   if(s.win&&((sc.X||0)>=100||(sc.O||0)>=100)){var mw=(sc.X||0)>=(sc.O||0)?"X":"O";st.innerHTML+="<br>🏆 "+(mw===me?"انت كسبت الماتش كله!":nmOf(mw)+" كسب الماتش كله!")}
   $("domAgain").style.display=s.win?"":"none";
-  renderPeer();
+  renderPeer();reactionButtons();
 }
 function renderPeer(){
   var e=$("domPeer");if(!e)return;
@@ -1615,17 +1749,18 @@ function ensureClient(onReady){
   c.on("connect",function(){
     clientOk=true;
     if(who){c.subscribe(LOBBY,{qos:0});c.subscribe(LOBBY+"/last/"+(who==="X"?"O":"X"),{qos:0})}
-    if(code&&subbed)c.subscribe([topic("state"),topic("ping")],{qos:0});
+    if(code&&subbed)c.subscribe([topic("state"),topic("ping"),topic("reaction")],{qos:0});
+    reactionButtons();
     if(!fired){fired=true;clearTimeout(connTimer);msg("");onReady()}
   });
   c.on("message",onMessage);
   c.on("error",function(){});
-  c.on("close",function(){clientOk=false});
+  c.on("close",function(){clientOk=false;reactionButtons();});
 }
 function publishState(){if(client&&clientOk&&state)client.publish(topic("state"),JSON.stringify(state),{qos:0,retain:true})}
 function subscribeRoom(){
   subbed=false;
-  client.subscribe([topic("state"),topic("ping")],{qos:0},function(err){
+  client.subscribe([topic("state"),topic("ping"),topic("reaction")],{qos:0},function(err){
     if(!err){subbed=true;if(pingT)clearInterval(pingT);pingT=setInterval(sendPing,2500);sendPing()}
   });
 }
@@ -1691,6 +1826,10 @@ function onMessage(t,payload){
   if(t===LOBBY){onLobby(payload);return}
   if(!code||t.indexOf("nor3in-loma-dom/v1/"+code+"/")!==0)return;
   var d;try{d=JSON.parse(payload.toString())}catch(e){return}
+  if(t===topic("reaction")){
+    if(reactionAllowed()&&d&&typeof d.id==="string"&&d.id!==CID&&typeof d.kind==="string"&&Object.prototype.hasOwnProperty.call(reactions,d.kind)&&Date.now()-reactionIn>=850){reactionIn=Date.now();showReaction(d.kind,false);}
+    return;
+  }
   if(t===topic("ping")){if(d.id&&d.id!==CID){lastPeer=Date.now();renderPeer();if(state&&typeof d.n==="number"&&d.n<state.n)publishState()}return}
   if(t===topic("state")){if(state&&typeof d.n==="number"&&d.n<state.n)return;state=d;pendingSel=null;if(mode==="online"&&myMark){try{render()}catch(e){}}}
 }
@@ -1729,8 +1868,8 @@ function startJoin(c){
 }
 function leaveRoom(){
   if(pingT){clearInterval(pingT);pingT=null}
-  if(client&&clientOk&&code){try{client.unsubscribe([topic("state"),topic("ping")])}catch(e){}}
-  code=null;state=null;myMark=null;lastPeer=0;host=false;subbed=false;mode="menu";pendingSel=null;devBusy=false;
+  if(client&&clientOk&&code){try{client.unsubscribe([topic("state"),topic("ping"),topic("reaction")])}catch(e){}}
+  clearReactions();code=null;state=null;myMark=null;lastPeer=0;host=false;subbed=false;mode="menu";pendingSel=null;devBusy=false;reactionButtons();
   show("domGame",false);show("domLvl",false);showWho();refreshResume();msg("");
 }
 function showWho(){$("domOv").classList.remove("dm-in-game");$("domFooter").hidden=true;show("domWho",!who);show("domMenu",!!who);show("domGame",false);show("domLvl",false)}
@@ -1770,6 +1909,7 @@ document.addEventListener("click",function(ev){
   if(hd){onHand(+hd.getAttribute("data-i"));return}
   var b=t.closest&&t.closest("button");if(!b)return;
   if(b.hasAttribute("data-dom-land")){confirmLanding(b.getAttribute("data-dom-land"));return;}
+  if(b.hasAttribute("data-dom-react")){sendReaction(b.getAttribute("data-dom-react"));return;}
   switch(b.id){
     case "domBtn":openOv();break;
     case "domX":closeOv();break;
