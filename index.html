@@ -2565,6 +2565,7 @@ function initPrivateSong(){
   if(!window.initClipCard){setTimeout(initPrivateSong,100);return}
   var key=chatCacheKey(sess),path="1-liky.m4a",slot="/__nl_chat/song/v1/voice",legacy="/__nl_chat/media/"+encodeURIComponent(path);
   var loading=false,disposed=false,objectUrl=null,controller=null,saveLimit=24*1024*1024;
+  var download=null,warming=false,warmTimer=0,warmAgain=0;
   function valid(){return !disposed&&sameChatSession(key);}
   if(!valid())return;
   a.dataset.ready="1";
@@ -2572,7 +2573,13 @@ function initPrivateSong(){
     if(!objectUrl)return;
     a.pause();a.removeAttribute("src");a.load();URL.revokeObjectURL(objectUrl);objectUrl=null;
   }
-  privateSongDispose=function(){disposed=true;if(controller)controller.abort();release();b.disabled=true;};
+  privateSongDispose=function(){
+    disposed=true;clearTimeout(warmTimer);
+    window.removeEventListener("online", onOnline);
+    window.removeEventListener("pageshow", scheduleWarm);
+    document.removeEventListener("visibilitychange", scheduleWarm);
+    if(controller)controller.abort();release();b.disabled=true;
+  };
   async function audioBlob(response){
     if(!response)return null;
     var blob=await response.blob();
@@ -2606,13 +2613,32 @@ function initPrivateSong(){
       return blob;
     }finally{clearTimeout(timer);if(controller===ctrl)controller=null;}
   }
+  function downloadOnce(){
+    if(!download)download=loadOnline().then(function(blob){save(blob).catch(function(){});return blob;}).finally(function(){download=null;});
+    return download;
+  }
+  function onOnline(){warmAgain=0;scheduleWarm();}
+  function scheduleWarm(){
+    if(warmTimer||loading||warming||Date.now()<warmAgain||!valid()||!navigator.onLine||document.hidden||!window.caches)return;
+    warmTimer=setTimeout(function(){warmTimer=0;warmSong();},250);
+  }
+  async function warmSong(){
+    if(loading||warming||!valid()||!navigator.onLine||document.hidden)return;
+    warming=true;warmAgain=Date.now()+60000;
+    try{
+      var saved=await readSaved(true);
+      if(!valid()||!navigator.onLine||document.hidden)return;
+      if(saved){if(saved.migrate)await save(saved.blob);return;}
+      if(!loading)await downloadOnce();
+    }catch(e){}finally{warming=false;}
+  }
   async function begin(){
     loading=true;b.disabled=true;st.textContent="جاري تحميل الصوت…";
     try{
       var result,blob;
       var fromNetwork=navigator.onLine;
       if(fromNetwork){
-        try{blob=await loadOnline();}
+        try{blob=await downloadOnce();}
         catch(e){if(!valid()||!(e instanceof TypeError||e&&e.message==="song-network"))throw e;fromNetwork=false;result=await readSaved(true);}
       }else result=await readSaved(true);
       if(result)blob=result.blob;
@@ -2620,7 +2646,7 @@ function initPrivateSong(){
       if(!blob){st.textContent="الصوت مش متاح دلوقتي.";return;}
       objectUrl=URL.createObjectURL(blob);a.src=objectUrl;
       document.querySelectorAll("audio,video").forEach(function(m){if(m!==a&&!m.paused)m.pause();});
-      if(fromNetwork||result&&result.migrate)save(blob).catch(function(){});
+      if(result&&result.migrate)save(blob).catch(function(){});
       try{await a.play();}
       catch(e){if(valid()&&e&&e.name==="NotAllowedError")st.textContent="الصوت جاهز، اضغط للتشغيل";else throw e;}
     }catch(e){if(valid()){release();st.textContent="الصوت متحمّلش، جرّب تاني.";}}
@@ -2633,6 +2659,10 @@ function initPrivateSong(){
   });
   a.addEventListener("error",function(){if(valid()&&objectUrl){release();st.textContent="الصوت متحمّلش، جرّب تاني.";}});
   window.initClipCard({audio:"clip5Audio",play:"clip5Play",fill:"clip5Fill",bar:"clip5Bar",stat:"clip5Stat"});
+  window.addEventListener("online", onOnline);
+  window.addEventListener("pageshow", scheduleWarm);
+  document.addEventListener("visibilitychange", scheduleWarm);
+  scheduleWarm();
 }
 function uploadMedia(blob,mime,ext){
   var path=sess.who+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
