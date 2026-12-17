@@ -186,6 +186,7 @@ var HTML=
    +'<div class="ld-note" id="ldPeer" style="margin:4px 0 0">🔴 لسه ما دخلش اللعبة</div>'
   +'</div>'
   +'<div class="ld-status" id="ldStatus" aria-live="polite"></div>'
+  +'<div id="ldWinMoment" class="shared-win-moment" role="status" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12Z"/></svg><b>الجولة دي بتاعتك يا كتكوتي!</b><span aria-hidden="true" class="shared-win-spark">✦</span></div>'
   +'<div class="ld-hud" id="ldHud"></div>'
   +'<div class="ld-wrap" id="ldWrap"><img class="ld-board" id="ldBoardImg" alt="لوحة لودو" decoding="sync"><div class="ld-layer" id="ldLayer"></div></div>'
 +'<svg id="ldDefs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"></svg>'
@@ -411,6 +412,7 @@ function render(){
   var st=$('ldStatus');
   st.className='ld-status'+(state.win?' win':((isMyTurn()&&!busy)?' my':''));
   st.innerHTML=statusHtml();
+  $('ldWinMoment').hidden=!(mode==='online'&&who==='O'&&myMark==='O'&&state.win==='O');
   var rollBtn=$('ldRoll'),die=$('ldDie');
   var mine=isMyTurn()||(mode==='online'&&fillIn);
   var canRoll=!busy&&!rolling&&mine&&state.phase==='roll';

@@ -105,3 +105,10 @@
 .ld-col.on::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55)}
 .ld-col.off{opacity:.25;cursor:not-allowed}
 .ld-col.off::after{content:'🔒';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px}
+
+.shared-win-moment[hidden]{display:none}
+.shared-win-moment{isolation:isolate;display:flex;align-items:center;justify-content:center;gap:9px;margin:6px auto 9px;padding:9px 12px;border:1px solid #ffacf180;border-radius:16px;background:linear-gradient(125deg,#651d65,#382270 70%,#672e76);color:#fff0fd;font-size:.94rem;text-align:center;box-shadow:0 4px 20px #b447d42e;animation:sharedWinReveal .38s ease-out both;max-width:24rem}
+.shared-win-moment svg{flex:none;width:21px;height:21px;color:#ffade0;filter:drop-shadow(0 1px 5px #ff88d994)}
+.shared-win-spark{font:700 20px/1 system-ui,sans-serif;color:#ffe28f}
+@keyframes sharedWinReveal{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.shared-win-moment{animation:none}}
