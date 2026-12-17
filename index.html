@@ -904,11 +904,16 @@ return{draw:draw};
 #domOv[open]{box-sizing:border-box;width:min(calc(100% - 12px),780px);height:min(calc(100dvh - 12px),940px);max-width:none;max-height:none}
 #domOv .dm-board{display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-content:normal;box-sizing:border-box;gap:10px;min-height:clamp(205px,29dvh,300px);max-height:none;overflow:visible;padding:14px 15px}
 #domOv .dm-board .dm-empty{margin:auto;text-align:center}
-#domOv .dm-chain-row{position:relative;display:flex;gap:3px;flex:none;direction:ltr}
+#domOv .dm-chain-row{position:relative;display:flex;align-items:center;gap:3px;flex:none;direction:ltr;--slot:calc((100% - (var(--n) - 1)*3px)/var(--n))}
 #domOv .dm-chain-row.backwards{flex-direction:row-reverse}
 #domOv .dm-chain-row.next::after{content:"";position:absolute;top:50%;height:calc(100% + 10px);width:8px;border:2px solid #e7c365;border-left:0;border-radius:0 8px 8px 0;right:-10px;pointer-events:none}
 #domOv .dm-chain-row.next.backwards::after{right:auto;left:-10px;border-left:2px solid #e7c365;border-right:0;border-radius:8px 0 0 8px}
 #domOv .dm-board .dm-t.h.s{width:calc((100% - (var(--n) - 1)*3px)/var(--n));height:auto;aspect-ratio:1.7;min-width:0;border-width:1px;border-radius:5px}
+#domOv .dm-board .dm-t.v.s.dm-double{width:calc(var(--slot)/1.7);height:auto;aspect-ratio:1/1.7;min-width:0;border-width:1px;border-radius:5px}
+#domOv .dm-board{container-type:inline-size}
+#domOv .dm-chain-row.dm-multi{min-height:calc((100cqw - (var(--n) - 1)*3px)/var(--n))}
+#domOv .dm-chain-row.next::before{content:"";position:absolute;top:50%;right:0;width:calc(var(--slot)*.4117647059*var(--d));border-top:2px solid #e7c365;pointer-events:none}
+#domOv .dm-chain-row.next.backwards::before{right:auto;left:0}
 #domOv .dm-board .dm-hf{padding:1px;min-width:0}
 #domOv .dm-board .dm-p{width:clamp(2px,.7vw,4px);height:clamp(2px,.7vw,4px)}
 #domOv .dm-board .dm-t::after{width:2px;height:2px;box-shadow:none}
@@ -1465,13 +1470,14 @@ function render(){
   if(!entries.length)h='<div class="note dm-empty">لسه مفيش قطع على الترابيزة، ابدأ بأي قطعة</div>';
   for(var k=0;k<entries.length;k+=size){
     var reverse=(Math.floor(k/size)%2)===1,limit=Math.min(k+size,entries.length);
-    h+='<div class="dm-chain-row'+(reverse?' backwards':'')+(limit<entries.length?' next':'')+(!e?' dm-first':'')+'" style="--n:'+size+'">';
+    h+='<div class="dm-chain-row'+(reverse?' backwards':'')+(limit<entries.length?' next':'')+(entries.length===1?' dm-first':'')+(entries.length>size?' dm-multi':'')+'" style="--n:'+size+';--d:'+entries.slice(k,limit).filter(function(item){return item.t[0]===item.t[1]}).length+'">';
     for(var j=k;j<limit;j++){
       var item=entries[j],t=reverse?[item.t[1],item.t[0]]:item.t,idx=item.index;
+      var face=t[0]===t[1]?'v s dm-double':'h s';
       if(item.side){
         var where=!e?'نزّل القطعة هنا':(item.side==='L'?'نزّل القطعة جنب شمال':'نزّل القطعة جنب يمين');
-        h+='<button type="button" class="dm-t h s dm-landing" data-dom-land="'+item.side+'" aria-label="'+where+'">'+half(t[0])+half(t[1])+'</button>';
-      }else h+=tileHtml(t,'h s'+(idx===s.lx?' pop':'')+(idx===0?' end-a':'')+(idx===s.ch.length-1?' end-b':''));
+        h+='<button type="button" class="dm-t '+face+' dm-landing" data-dom-land="'+item.side+'" aria-label="'+where+'">'+half(t[0])+half(t[1])+'</button>';
+      }else h+=tileHtml(t,face+(idx===s.lx?' pop':'')+(idx===0?' end-a':'')+(idx===s.ch.length-1?' end-b':''));
     }
     h+='</div>';
   }
