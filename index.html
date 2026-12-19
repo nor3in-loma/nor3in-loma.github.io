@@ -359,10 +359,8 @@ Error generating stack: `+i.message+`
 
 
   <section class="sec" id="sec-photos">
-    <style>.phvideo{grid-column:1/-1}.phvideo video[hidden]{display:none}.phvideo video{width:100%;aspect-ratio:9/16;max-height:72vh;object-fit:cover;display:block;border-radius:13px;background:#000}</style>
     <h2>♥️ أنا وانتى</h2>
     <div id="photos"></div>
-    <div class="ph phvideo" id="gvCard" hidden><button id="gvPlay" class="btn pri" type="button">شغّلي الفيديو</button><video id="gvVideo" playsinline preload="none" controls controlsList="nodownload" hidden></video><div id="gvStatus" role="status" aria-live="polite"></div><p id="gvOfflineStatus" role="status" aria-live="polite"></p><p>الكلام عليكى😂♥️</p></div>
   </section>
 
 
@@ -3282,7 +3280,6 @@ function initLudoInvites(){
 function chatInit(){
   initPrivateSong();
   initPrivateYunus89();
-  initGalleryVideo();
   if($("chatFab"))return;
   chatBuild();
   chatReadOnly(!navigator.onLine);
