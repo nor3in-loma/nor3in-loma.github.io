@@ -1,9 +1,7 @@
 /* أغنية «كل سنة» — مشغّل زي باقي الأغاني + كلمات بتتحرك مع الصوت.
-   الملف بيتحمّل كامل ويتشغّل من الذاكرة (blob) علشان يشتغل على آيفون
-   اللي بيعمل مشاكل مع طلبات الـ range في الصوت، وكمان يشتغل من غير نت
-   لأن الطلب بيروح للكاش بتاع الموقع. */
+   التشغيل بيبدأ فورًا من الدوسة (مهم لآيفون)، ولو الملف مش راضي يشتغل
+   بيكتب سبب واضح تحت الاسم بدل ما يسكت. */
 (function () {
-  var SRC = "song-kol-sana.m4a?v=3";
   var LY = [
     [4.0, "كل سنة حبك أظل<br>كل عام أموتن عليك"],
     [10.0, "ما أفكر بروحي أبد<br>كل لحظة أفكر بيك"],
@@ -25,33 +23,18 @@
     [64.5, "أتمنى عمري أنطيك"]
   ];
 
-  var blobUrl = null, loading = null;
   function stat(t) { var s = document.getElementById("clip6Stat"); if (s) s.textContent = t; }
 
-  function ready(a) {
-    if (blobUrl) { if (a.src !== blobUrl) { a.src = blobUrl; a.load(); } return Promise.resolve(); }
-    if (loading) return loading.then(function () { a.src = blobUrl; });
-    stat("بجيب الأغنية…");
-    loading = fetch(SRC, { cache: "force-cache" }).then(function (r) {
-      if (!r.ok) throw new Error("http " + r.status);
-      return r.arrayBuffer();
-    }).then(function (buf) {
-      blobUrl = URL.createObjectURL(new Blob([buf], { type: "audio/mp4" }));
-      a.src = blobUrl;
-      a.load();
-      stat("اضغط للتشغيل");
-      return blobUrl;
-    }).catch(function () {
-      stat("اضغط للتشغيل");
-      try { a.src = SRC; a.load(); } catch (e) {}
-      return SRC;
+  function wire(a) {
+    if (a.dataset.wired) return;
+    a.dataset.wired = "1";
+    a.addEventListener("error", function () {
+      var c = a.error ? a.error.code : 0;
+      stat("مش راضية تشتغل (كود " + c + ")");
     });
-    return loading;
-  }
-
-  function playIt(a) {
-    var p = a.play();
-    if (p && p.catch) p.catch(function () {});
+    a.addEventListener("waiting", function () { stat("بجيب الأغنية…"); });
+    a.addEventListener("stalled", function () { stat("النت واقف…"); });
+    a.addEventListener("loadedmetadata", function () { if (a.paused && !a.error) stat("اضغط للتشغيل"); });
   }
 
   function fill(box, a) {
@@ -61,31 +44,35 @@
       var d = document.createElement("div");
       d.innerHTML = it[1];
       d.addEventListener("click", function () {
-        var go = function () {
-          try {
-            a.currentTime = it[0] + 0.05;
-            if (a.paused) playIt(a);
-          } catch (e) {}
-        };
-        if (!a.src) ready(a).then(go, go); else go();
+        try {
+          a.currentTime = it[0] + 0.05;
+          if (a.paused) { var p = a.play(); if (p && p.catch) p.catch(function () {}); }
+        } catch (e) {}
       });
       box.appendChild(d);
     });
   }
 
-  var bound = null, cur = -1;
+  var bound = null, cur = -1, warmed = false;
+  function warm(a) {
+    // Load the file as soon as the card is on screen so the tap plays right away.
+    if (warmed) return;
+    warmed = true;
+    try { a.preload = "auto"; a.load(); } catch (e) {}
+  }
+
   function tick() {
     var a = document.getElementById("clip6Audio"), box = document.getElementById("clip6Lyr");
     if (!a || !box) return;
+    wire(a);
     fill(box, a);
-    var b = document.getElementById("clip6Play");
-    if (b && !b.dataset.pre) {
-      b.dataset.pre = "1";
-      b.addEventListener("click", function () {
-        var au = document.getElementById("clip6Audio");
-        if (!au || au.src) return;
-        ready(au).then(function () { playIt(au); }, function () {});
-      }, true);
+    if (!a.dataset.watch && "IntersectionObserver" in window) {
+      a.dataset.watch = "1";
+      try {
+        new IntersectionObserver(function (es) {
+          for (var i = 0; i < es.length; i++) if (es[i].isIntersecting) warm(a);
+        }, { threshold: 0.2 }).observe(document.getElementById("sec-clip6"));
+      } catch (e) {}
     }
     if (bound !== a && window.initClipCard) {
       window.initClipCard({ audio: "clip6Audio", play: "clip6Play", fill: "clip6Fill", bar: "clip6Bar", stat: "clip6Stat" });
