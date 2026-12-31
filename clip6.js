@@ -25,6 +25,17 @@
 
   function stat(t) { var s = document.getElementById("clip6Stat"); if (s) s.textContent = t; }
 
+  // الكارت مش بيبان غير من ١٢ بالليل يوم ١ يناير (توقيت القاهرة)، وبعد كده يفضل زيه زي باقي الأغاني.
+  var clock = new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" });
+  function openNow() { try { return clock.format(new Date()) >= "2027-01-01"; } catch (e) { return true; } }
+  function gate() {
+    var sec = document.getElementById("sec-clip6");
+    if (!sec) return true;
+    if (!openNow()) { if (sec.style.display !== "none") sec.style.display = "none"; return false; }
+    if (sec.style.display === "none") { sec.style.display = ""; sec.classList.add("in"); }
+    return true;
+  }
+
   function wire(a) {
     if (a.dataset.wired) return;
     a.dataset.wired = "1";
@@ -62,6 +73,7 @@
   }
 
   function tick() {
+    if (!gate()) return;
     var a = document.getElementById("clip6Audio"), box = document.getElementById("clip6Lyr");
     if (!a || !box) return;
     wire(a);
