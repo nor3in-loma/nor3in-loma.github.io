@@ -41,7 +41,12 @@
     a.dataset.wired = "1";
     a.addEventListener("error", function () {
       var c = a.error ? a.error.code : 0;
-      stat("مش راضية تشتغل (كود " + c + ")");
+      stat("مش راضية تشتغل (كود " + c + ") — دوس تاني");
+      if (!a.dataset.retried) {
+        a.dataset.retried = "1";
+        // Try again with a fresh copy, ignoring anything saved before.
+        try { a.src = a.getAttribute("src").split("&r=")[0] + "&r=" + Date.now(); a.preload = "auto"; a.load(); } catch (e) {}
+      }
     });
     a.addEventListener("waiting", function () { stat("بجيب الأغنية…"); });
     a.addEventListener("stalled", function () { stat("النت واقف…"); });
