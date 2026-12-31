@@ -74,6 +74,18 @@
         }, { threshold: 0.2 }).observe(document.getElementById("sec-clip6"));
       } catch (e) {}
     }
+    var pl = document.getElementById("clip6Player");
+    if (pl && !pl.dataset.tap) {
+      pl.dataset.tap = "1";
+      // Tapping anywhere on the card also plays, in case the button is hard to hit on a phone.
+      pl.addEventListener("click", function (e) {
+        var a2 = document.getElementById("clip6Audio");
+        if (!a2) return;
+        var t = e.target;
+        if (t && t.closest && (t.closest("#clip6Play") || t.closest("#clip6Bar"))) return;
+        if (a2.paused) { var p = a2.play(); if (p && p.catch) p.catch(function () {}); }
+      });
+    }
     if (bound !== a && window.initClipCard) {
       window.initClipCard({ audio: "clip6Audio", play: "clip6Play", fill: "clip6Fill", bar: "clip6Bar", stat: "clip6Stat" });
       bound = a; cur = -2;
