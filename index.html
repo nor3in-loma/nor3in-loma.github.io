@@ -4763,7 +4763,11 @@ var n=0,iv=setInterval(function(){
   var nySimNow=(typeof window.nySim==='function')&&window.nySim();
   var nd=new Date(), nyToday=nySimNow||(nd.getFullYear()===2027&&nd.getMonth()===0&&nd.getDate()===1);
   var secEl=document.getElementById('sec-ny');
-  if(!nyToday){if(secEl)secEl.style.display='none';return}
+  if(!nyToday){if(secEl)secEl.style.display='none';
+    // Someone sitting on the page before midnight: open it by itself when the day flips.
+    var n2=new Date();
+    if(n2.getFullYear()===2026&&n2.getMonth()===11&&n2.getDate()===31)setTimeout(boot,20000);
+    return}
   if(secEl){secEl.classList.add('nyOn');secEl.style.display='block'}
   card.setAttribute('data-ny','1');
   try{
