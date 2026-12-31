@@ -1,0 +1,62 @@
+/* أغنية «كل سنة» — مشغّل زي باقي الأغاني + كلمات بتتحرك مع الصوت. */
+(function () {
+  var LY = [
+    [4.0, "كل سنة حبك أظل<br>كل عام أموتن عليك"],
+    [10.0, "ما أفكر بروحي أبد<br>كل لحظة أفكر بيك"],
+    [17.0, "كون الله هاي السنة<br>ننجمع إنت وأنا"],
+    [27.0, "صرت أدعي بكل وقت<br>ربي اللي يخليك"],
+    [36.5, "كل سنة تبقى إلي"],
+    [39.0, "كل عام أضل أني إلك"],
+    [41.5, "إنت الحبيب الوفي"],
+    [43.5, "ومثل الهوا أحتاج إلك"],
+    [45.5, "إنت الحبيب الوفي"],
+    [47.5, "ومثل الهوا أحتاج إلك"],
+    [49.5, "ما أريد غيرك ما أحب"],
+    [51.5, "وحدك تضل بالقلب"],
+    [54.0, "ما أريد غيرك ما أحب"],
+    [56.0, "وحدك تضل بالقلب"],
+    [58.0, "من كثر حبي إلك"],
+    [60.5, "أتمنى عمري أنطيك"],
+    [62.5, "من كثر حبي إلك"],
+    [64.5, "أتمنى عمري أنطيك"]
+  ];
+
+  function fill(box, a) {
+    if (box.children.length === LY.length) return;
+    box.innerHTML = "";
+    LY.forEach(function (it) {
+      var d = document.createElement("div");
+      d.innerHTML = it[1];
+      d.addEventListener("click", function () {
+        try {
+          a.currentTime = it[0] + 0.05;
+          if (a.paused) { var p = a.play(); if (p && p.catch) p.catch(function () {}); }
+        } catch (e) {}
+      });
+      box.appendChild(d);
+    });
+  }
+
+  var bound = null, cur = -1;
+  function tick() {
+    var a = document.getElementById("clip6Audio"), box = document.getElementById("clip6Lyr");
+    if (!a || !box) return;
+    fill(box, a);
+    if (bound !== a && window.initClipCard) {
+      window.initClipCard({ audio: "clip6Audio", play: "clip6Play", fill: "clip6Fill", bar: "clip6Bar", stat: "clip6Stat" });
+      bound = a; cur = -2;
+    }
+    var t = a.currentTime || 0, i = -1, k;
+    for (k = 0; k < LY.length; k++) { if (t >= LY[k][0]) i = k; else break; }
+    if (i === cur) return;
+    cur = i;
+    for (k = 0; k < box.children.length; k++) {
+      box.children[k].className = (k === i) ? "on" : (k < i ? "past" : "");
+    }
+    if (i >= 0 && box.children[i] && box.scrollHeight > box.clientHeight) {
+      var el = box.children[i];
+      box.scrollTop = el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2;
+    }
+  }
+  setInterval(tick, 250);
+})();
